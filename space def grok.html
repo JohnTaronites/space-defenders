@@ -1,0 +1,2779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+ content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>SPACE DEFENDERS — Ultimate Edition</title>
+
+<style>
+*{box-sizing:border-box}
+:root{
+ --cyan:#75eaff;
+ --blue:#258cff;
+ --gold:#ffd477;
+ --red:#ff506b;
+ --glass:rgba(5,15,31,.88);
+}
+body{
+ margin:0;
+ overflow:hidden;
+ background:#01030a;
+ color:#e7f5ff;
+ font-family:Arial,Helvetica,sans-serif;
+ touch-action:none;
+ user-select:none;
+}
+canvas{display:block}
+#world,#hud{
+ position:fixed;
+ inset:0;
+ width:100%;
+ height:100%;
+}
+#hud{pointer-events:none;z-index:2}
+#menu{
+ position:fixed;
+ inset:0;
+ z-index:10;
+ display:flex;
+ align-items:center;
+ padding:5vw;
+ overflow:auto;
+ touch-action:pan-y;
+ background:linear-gradient(90deg,#020713ed,transparent 95%);
+}
+#panel{
+ width:min(760px,100%);
+ max-height:94dvh;
+ overflow:auto;
+ padding:26px;
+ background:linear-gradient(140deg,#071627ee,#030915d9);
+ border:1px solid #5acfff49;
+ border-radius:12px;
+ box-shadow:0 0 60px #008cff15;
+ backdrop-filter:blur(12px);
+ touch-action:pan-y;
+}
+#panel.home{
+ width:min(470px,100%);
+ background:none;
+ border:0;
+ box-shadow:none;
+ backdrop-filter:none;
+}
+h1{
+ font-size:clamp(36px,6vw,78px);
+ line-height:.9;
+ letter-spacing:-2px;
+ margin:12px 0;
+ font-weight:900;
+ text-shadow:0 0 30px #238aff65;
+}
+h1 span{color:var(--cyan)}
+h2{
+ font-size:23px;
+ letter-spacing:3px;
+ color:var(--cyan);
+ margin:8px 0 15px;
+}
+h3{margin:10px 0}
+p{line-height:1.5;color:#b4c9dc}
+small,.muted{color:#8aaac4;font-size:12px}
+.eyebrow{
+ font-size:11px;
+ color:var(--cyan);
+ letter-spacing:4px;
+ margin-bottom:10px;
+}
+button,select{
+ font:inherit;
+ color:#e1f5ff;
+ background:linear-gradient(110deg,#13304b,#081627);
+ border:1px solid #478bb8;
+ padding:12px;
+ border-radius:5px;
+ cursor:pointer;
+ letter-spacing:1px;
+ transition:.15s;
+}
+button:hover{
+ background:#194c70;
+ border-color:#8af3ff;
+ box-shadow:0 0 15px #00bbff35;
+}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.35;cursor:default}
+.primary{
+ color:#04111e;
+ background:linear-gradient(100deg,#62e8ff,#53a6ff);
+ border-color:#c5f7ff;
+ font-weight:bold;
+}
+.primary:hover{background:#a1f4ff}
+.gold{color:var(--gold)}
+.danger{color:var(--red)}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+ gap:8px;
+ margin:13px 0;
+}
+.stack{display:grid;gap:8px;margin-top:20px}
+.row{
+ display:flex;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:8px;
+ margin:10px 0;
+}
+.card{
+ padding:14px;
+ border:1px solid #34516b;
+ background:#091a2bad;
+ border-radius:6px;
+}
+.card button{width:100%;margin-top:9px}
+.active{border-color:var(--cyan);background:#12334b}
+.currency{
+ display:flex;
+ gap:17px;
+ flex-wrap:wrap;
+ padding:10px 0;
+ font-size:13px;
+}
+hr{border:0;border-top:1px solid #365068;margin:16px 0}
+input[type=range]{accent-color:#56e5ff;width:100%}
+#notice{
+ position:fixed;
+ top:18%;
+ left:50%;
+ transform:translateX(-50%);
+ z-index:5;
+ text-align:center;
+ color:#fff;
+ text-shadow:0 0 15px #009dff;
+ font-weight:bold;
+ pointer-events:none;
+ width:90%;
+}
+#touch{
+ display:none;
+ position:fixed;
+ inset:0;
+ pointer-events:none;
+ z-index:4;
+}
+#touch button,#stick,#look{
+ pointer-events:auto;
+ touch-action:none;
+ position:absolute;
+}
+#look{right:0;top:0;width:60%;height:100%}
+#stick{
+ width:126px;height:126px;
+ left:25px;bottom:35px;
+ background:#3a9ddd20;
+ border:2px solid #77dfff70;
+ border-radius:50%;
+}
+#knob{
+ position:absolute;
+ width:46px;height:46px;
+ left:50%;top:50%;
+ transform:translate(-50%,-50%);
+ border-radius:50%;
+ background:#75eaff55;
+ border:1px solid #9ff4ff;
+}
+#touch button{
+ border-radius:50%;
+ width:55px;height:55px;
+ padding:0;
+ background:#0e355f9c;
+ border:1px solid #8deaff9c;
+ font-size:11px;
+ font-weight:bold;
+}
+#touch #fire{
+ width:86px;height:86px;
+ right:23px;bottom:35px;
+ border-color:#ff718d;
+ background:#bd234b66;
+}
+#rocket{right:117px;bottom:45px}
+#boost{right:32px;bottom:133px}
+#skill{right:103px;bottom:119px}
+#cam{right:12px;top:72px}
+#pause{right:12px;top:10px}
+#up{left:15px;bottom:180px}
+#down{left:80px;bottom:180px}
+#rollL{left:15px;bottom:245px}
+#rollR{left:80px;bottom:245px}
+#lock{right:176px;bottom:40px}
+#mapCanvas{
+ width:100%;height:280px;
+ background:#010712;
+ border:1px solid #284b6c;
+ cursor:crosshair;
+ touch-action:none;
+}
+#preview{
+ width:100%;height:170px;
+ cursor:grab;
+ border:1px solid #2d506b;
+}
+#loading{
+ position:fixed;
+ inset:0;
+ display:grid;
+ place-items:center;
+ color:var(--cyan);
+ background:#020713;
+ z-index:40;
+}
+@media(max-width:650px){
+ #menu{padding:10px;align-items:center}
+ #panel{padding:16px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ button{font-size:12px;padding:11px 7px}
+ #panel.home{padding:18px}
+ h2{font-size:19px}
+ .card{padding:10px}
+}
+@media(max-height:500px){
+ #stick{width:100px;height:100px;bottom:15px}
+ #up,#down{bottom:123px}
+ #rollL,#rollR{bottom:182px}
+ #touch button{width:45px;height:45px}
+ #touch #fire{width:70px;height:70px;bottom:15px}
+ #rocket,#lock{bottom:27px}
+ #boost,#skill{bottom:95px}
+}
+</style>
+</head>
+<body>
+
+<div id="loading">SPACE DEFENDERS · INITIALIZING SYSTEMS</div>
+<canvas id="world"></canvas>
+<canvas id="hud"></canvas>
+<div id="notice"></div>
+
+<div id="touch">
+ <div id="look"></div>
+ <div id="stick"><div id="knob"></div></div>
+ <button id="fire">FIRE</button>
+ <button id="rocket">MSL</button>
+ <button id="boost">BOOST</button>
+ <button id="skill">EMP</button>
+ <button id="cam">CAM</button>
+ <button id="pause">Ⅱ</button>
+ <button id="up">↑</button>
+ <button id="down">↓</button>
+ <button id="rollL">↶</button>
+ <button id="rollR">↷</button>
+ <button id="lock">LOCK</button>
+</div>
+
+<div id="menu"><div id="panel"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<script>
+"use strict";
+
+if(!window.THREE){
+ let pl=false;
+ try{
+  const d=JSON.parse(localStorage.getItem("space-defenders-ultimate-01")||"null");
+  pl=!!(d&&d.settings&&d.settings.lang==="pl");
+ }catch(e){}
+ document.getElementById("loading").textContent=pl
+  ?"Nie udało się pobrać Three.js. Sprawdź połączenie z internetem."
+  :"Failed to load Three.js. Check your internet connection.";
+ throw Error("Three.js unavailable");
+}
+
+const $=id=>document.getElementById(id);
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const clamp=THREE.MathUtils.clamp;
+const TAU=Math.PI*2;
+const mobile=matchMedia("(pointer:coarse)").matches;
+const SAVE="space-defenders-ultimate-01";
+
+let W=innerWidth,H=innerHeight;
+let state="menu",mode="campaign",screen="home";
+let time=0,elapsed=0,noticeTime=0,locationID=2;
+let cockpit=false,selected=null,missionDone=false;
+let wave=1,stage=0,remaining=0,combo=0,comboTime=0;
+let savedOK=true,mouseDown=false;
+let sceneTime=0,mapZoom=1;
+let preview=null,previewAngle=0;
+let lang="en";
+
+const renderer=new THREE.WebGLRenderer({
+ canvas:$("world"),
+ antialias:!mobile,
+ powerPreference:"high-performance"
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.8));
+renderer.setSize(W,H,false);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x01030a);
+
+const camera=new THREE.PerspectiveCamera(65,W/H,.1,150000);
+const hud=$("hud");
+const ctx=hud.getContext("2d");
+const clock=new THREE.Clock();
+
+function resize(){
+ W=innerWidth;H=innerHeight;
+ camera.aspect=W/H;
+ camera.updateProjectionMatrix();
+ renderer.setSize(W,H,false);
+ hud.width=W;hud.height=H;
+}
+resize();
+addEventListener("resize",resize);
+
+const solar=new THREE.Group();
+const dynamic=new THREE.Group();
+scene.add(solar,dynamic);
+
+scene.add(new THREE.HemisphereLight(0xb5ddff,0x292341,1.05));
+const light=new THREE.DirectionalLight(0xffead3,2.8);
+light.position.set(500,300,400);
+scene.add(light);
+
+const starLight=new THREE.PointLight(0xffdc9a,6500000,25000,2);
+scene.add(starLight);
+
+function rng(seed){
+ return ()=>{
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed/4294967296;
+ };
+}
+
+function makeCanvas(w,h){
+ const c=document.createElement("canvas");
+ c.width=w;c.height=h;
+ return c;
+}
+
+function textureOf(canvas){
+ const t=new THREE.CanvasTexture(canvas);
+ t.colorSpace=THREE.SRGBColorSpace;
+ return t;
+}
+
+function glowTexture(){
+ let c=makeCanvas(128,128),g=c.getContext("2d");
+ let a=g.createRadialGradient(64,64,0,64,64,64);
+ a.addColorStop(0,"rgba(255,255,255,1)");
+ a.addColorStop(.16,"rgba(255,255,255,.75)");
+ a.addColorStop(.48,"rgba(255,255,255,.18)");
+ a.addColorStop(1,"rgba(255,255,255,0)");
+ g.fillStyle=a;g.fillRect(0,0,128,128);
+ return textureOf(c);
+}
+const glowMap=glowTexture();
+
+function glow(color,size,opacity=1){
+ let m=new THREE.SpriteMaterial({
+  map:glowMap,color,transparent:true,opacity,
+  blending:THREE.AdditiveBlending,depthWrite:false
+ });
+ let s=new THREE.Sprite(m);
+ s.scale.setScalar(size);
+ return s;
+}
+
+function paintNameLabel(c,name){
+ const g=c.getContext("2d");
+ g.clearRect(0,0,c.width,c.height);
+ g.textAlign="center";
+ g.textBaseline="middle";
+ g.lineJoin="round";
+ let size=48;
+ g.font="bold "+size+"px Arial";
+ while(size>18&&g.measureText(name).width>c.width-40){
+  size-=2;
+  g.font="bold "+size+"px Arial";
+ }
+ g.shadowBlur=0;
+ g.strokeStyle="rgba(3,10,24,.9)";
+ g.lineWidth=12;
+ g.strokeText(name,c.width/2,c.height/2);
+ g.fillStyle="#eaf7ff";
+ g.shadowColor="#72cfff";
+ g.shadowBlur=14;
+ g.fillText(name,c.width/2,c.height/2);
+}
+
+function objectNameLabel(name,radius){
+ const c=makeCanvas(512,96);
+ paintNameLabel(c,name);
+ const material=new THREE.SpriteMaterial({
+  map:textureOf(c),transparent:true,depthWrite:false,
+  depthTest:false
+ });
+ material.userData.labelMap=true;
+ const label=new THREE.Sprite(material);
+ const w=Math.max(radius*4.2,170);
+ const h=Math.max(radius*.82,34);
+ let y=radius*1.75;
+ if(h>radius*.82)y=radius+h*.65;
+ label.scale.set(w,h,1);
+ label.position.y=y;
+ label.renderOrder=20;
+ label.userData.canvas=c;
+ return label;
+}
+
+function setObjectLabel(label,name){
+ if(!label||!label.userData.canvas)return;
+ paintNameLabel(label.userData.canvas,name);
+ if(label.material.map)label.material.map.needsUpdate=true;
+}
+
+function starfield(){
+ const rand=rng(314159),count=mobile?6500:15000;
+ let positions=[],colors=[];
+ for(let i=0;i<count;i++){
+  const a=rand()*TAU,b=Math.acos(2*rand()-1);
+  const r=47000+rand()*4000;
+  positions.push(r*Math.sin(b)*Math.cos(a),
+   r*Math.cos(b),r*Math.sin(b)*Math.sin(a));
+  const k=.4+rand()*.6;
+  colors.push(k*(.7+rand()*.3),k*.9,k);
+ }
+ let geo=new THREE.BufferGeometry();
+ geo.setAttribute("position",
+  new THREE.Float32BufferAttribute(positions,3));
+ geo.setAttribute("color",
+  new THREE.Float32BufferAttribute(colors,3));
+ return new THREE.Points(geo,new THREE.PointsMaterial({
+  size:mobile?1.2:1.5,
+  sizeAttenuation:false,vertexColors:true,
+  transparent:true,opacity:.9,depthWrite:false
+ }));
+}
+const sky=starfield();
+scene.add(sky);
+
+const nebula=new THREE.Group();
+for(let i=0;i<14;i++){
+ let s=glow(i%3?0x2247aa:0x782486,19000,.11);
+ s.position.set(
+  Math.sin(i)*30000,
+  Math.cos(i*.7)*7500,
+  Math.cos(i)*30000
+ );
+ nebula.add(s);
+}
+scene.add(nebula);
+
+const NAME_EN={
+ "Merkury":"Mercury",
+ "Wenus":"Venus",
+ "Ziemia":"Earth",
+ "Mars":"Mars",
+ "Jowisz":"Jupiter",
+ "Saturn":"Saturn",
+ "Uran":"Uranus",
+ "Neptun":"Neptune",
+ "Ceres":"Ceres",
+ "Pluton":"Pluto",
+ "Haumea":"Haumea",
+ "Makemake":"Makemake",
+ "Eris":"Eris",
+ "Gonggong":"Gonggong",
+ "Quaoar":"Quaoar",
+ "Orcus":"Orcus",
+ "Sedna":"Sedna",
+ "Salacia":"Salacia",
+ "Varuna":"Varuna",
+ "Księżyc":"Moon",
+ "Fobos":"Phobos",
+ "Deimos":"Deimos",
+ "Io":"Io",
+ "Europa":"Europa",
+ "Ganimedes":"Ganymede",
+ "Kallisto":"Callisto",
+ "Tytan":"Titan",
+ "Enceladus":"Enceladus",
+ "Rea":"Rhea",
+ "Japet":"Iapetus",
+ "Dione":"Dione",
+ "Mimas":"Mimas",
+ "Tryton":"Triton",
+ "Charon":"Charon",
+ "Słońce":"Sun",
+ "Sirius A":"Sirius A",
+ "Vega":"Vega",
+ "Arcturus":"Arcturus",
+ "Aldebaran":"Aldebaran",
+ "Rigel":"Rigel",
+ "Betelgeza":"Betelgeuse",
+ "Antares":"Antares",
+ "Mu Cephei":"Mu Cephei",
+ "VY Canis Majoris":"VY Canis Majoris",
+ "UY Scuti":"UY Scuti",
+ "Stephenson 2-18":"Stephenson 2-18",
+ "R136a1":"R136a1"
+};
+
+const locations=[];
+function loc(name,r,color,kind,parent=-1,temp=0){
+ locations.push({
+  name,namePl:name,nameEn:NAME_EN[name]||name,
+  r,color,kind,parent,temp
+ });
+}
+
+loc("Merkury",100,0xa99b90,"planet");
+loc("Wenus",170,0xd4a46b,"planet");
+loc("Ziemia",190,0x2867b0,"planet");
+loc("Mars",135,0xb85031,"planet");
+loc("Jowisz",450,0xd3aa86,"planet");
+loc("Saturn",380,0xd6bc87,"planet");
+loc("Uran",270,0x73cbcf,"planet");
+loc("Neptun",260,0x234ab4,"planet");
+
+[
+ ["Ceres",65,0x8c8986],
+ ["Pluton",88,0xbba293],
+ ["Haumea",67,0xc2ced2],
+ ["Makemake",70,0xa56b55],
+ ["Eris",85,0xd4dbe6]
+].forEach(x=>loc(...x,"dwarf"));
+
+[
+ ["Gonggong",63,0x9b5544],
+ ["Quaoar",64,0x99938d],
+ ["Orcus",61,0x737b88],
+ ["Sedna",69,0xb44e37],
+ ["Salacia",54,0x828da4],
+ ["Varuna",51,0xa9745e]
+].forEach(x=>loc(...x,"candidate"));
+
+[
+ ["Księżyc",55,0xbcbcbc,2],
+ ["Fobos",19,0x988677,3],
+ ["Deimos",15,0x80766c,3],
+ ["Io",54,0xd9bb52,4],
+ ["Europa",52,0xc9c3a8,4],
+ ["Ganimedes",76,0x96897b,4],
+ ["Kallisto",68,0x68605d,4],
+ ["Tytan",74,0xc08a3a,5],
+ ["Enceladus",30,0xddeeff,5],
+ ["Rea",42,0xa6a4a0,5],
+ ["Japet",40,0x847975,5],
+ ["Dione",32,0xb4c1c7,5],
+ ["Mimas",25,0xb3b1aa,5],
+ ["Tryton",51,0x9ebccd,7],
+ ["Charon",44,0x979696,9]
+].forEach(x=>loc(x[0],x[1],x[2],"moon",x[3]));
+
+const SUN=locations.length;
+loc("Słońce",740,0xffb94b,"star",-1,5772);
+
+[
+ ["Sirius A",850,0xd2e6ff,9940],
+ ["Vega",920,0xdbe5ff,9600],
+ ["Arcturus",1100,0xffae67,4286],
+ ["Aldebaran",1250,0xff9652,3900],
+ ["Rigel",1600,0xa6cfff,12100],
+ ["Betelgeza",2200,0xff7138,3500],
+ ["Antares",2100,0xff6431,3600],
+ ["Mu Cephei",2450,0xff7b40,3750],
+ ["VY Canis Majoris",2700,0xff652e,3490],
+ ["UY Scuti",2850,0xff7644,3400],
+ ["Stephenson 2-18",3000,0xff582b,3200],
+ ["R136a1",1500,0x90bbff,46000]
+].forEach(x=>loc(x[0],x[1],x[2],"star",-1,x[3]));
+
+const missionOrder=[2,19,3,20,8,1,0,4,23,24,5,26,6,7,32,9,33,12,16,SUN,
+ SUN+1,SUN+2,SUN+3,SUN+5,SUN+6,SUN+12];
+
+const storiesPl=[
+ "Dowództwo Terra: obca flota przełamała obronę Ziemi. Zatrzymaj atak!",
+ "Luna: odnaleźliśmy pierwszy fragment nieznanego przekaźnika.",
+ "Mars: wrogowie próbują przejąć archiwa kolonistów.",
+ "Fobos: zneutralizuj jednostki zwiadowcze.",
+ "Ceres: podziemna kolonia wysłała sygnał SOS.",
+ "Wenus: burze atmosferyczne maskują nadajniki obcych.",
+ "Merkury: wróg pobiera energię bezpośrednio ze Słońca.",
+ "Jowisz: zidentyfikowano ciężki krążownik inwazyjny.",
+ "Europa: pod lodem znajduje się starożytny reaktor.",
+ "Ganimedes: przechwyć flotę transportową.",
+ "Saturn: obcy ukryli dowództwo w pierścieniach.",
+ "Tytan: zabezpiecz dane z opuszczonego laboratorium.",
+ "Uran: sygnał prowadzi do zewnętrznych planet.",
+ "Neptun: wróg tworzy bramę międzygwiezdną.",
+ "Tryton: odszukaj klucz do bramy.",
+ "Pluton: zniszcz oddział obrony obcej bazy.",
+ "Charon: odzyskaj współrzędne źródła energii.",
+ "Eris: starożytne urządzenie ponownie się aktywowało.",
+ "Sedna: odebraliśmy wiadomość sprzed tysięcy lat.",
+ "Słońce: obcy próbują destabilizować koronę słoneczną.",
+ "Sirius A: wykonaliśmy pierwszy skok międzygwiezdny.",
+ "Vega: poszukaj śladów zaginionej ekspedycji.",
+ "Arcturus: inwazja jest częścią większego planu.",
+ "Rigel: odetnij przeciwnika od źródła zasilania.",
+ "Betelgeza: ostatnia linia obrony otwiera się.",
+ "R136a1: pokonaj strażnika pradawnego rdzenia."
+];
+
+const storiesEn=[
+ "Terra Command: an alien fleet has broken through Earth's defenses. Stop the attack!",
+ "Moon: we found the first fragment of an unknown relay.",
+ "Mars: enemies are trying to seize the colonists' archives.",
+ "Phobos: neutralize the scout units.",
+ "Ceres: an underground colony has sent an SOS.",
+ "Venus: atmospheric storms are masking alien transmitters.",
+ "Mercury: the enemy is drawing power directly from the Sun.",
+ "Jupiter: a heavy invasion cruiser has been identified.",
+ "Europa: an ancient reactor lies beneath the ice.",
+ "Ganymede: intercept the transport fleet.",
+ "Saturn: aliens have hidden their command in the rings.",
+ "Titan: secure the data from the abandoned laboratory.",
+ "Uranus: the signal leads toward the outer planets.",
+ "Neptune: the enemy is building an interstellar gate.",
+ "Triton: find the key to the gate.",
+ "Pluto: destroy the defense force of the alien base.",
+ "Charon: recover the coordinates of the power source.",
+ "Eris: an ancient device has reactivated.",
+ "Sedna: we received a message from thousands of years ago.",
+ "Sun: aliens are trying to destabilize the solar corona.",
+ "Sirius A: we have made the first interstellar jump.",
+ "Vega: search for traces of the lost expedition.",
+ "Arcturus: the invasion is part of a larger plan.",
+ "Rigel: cut the enemy off from their power source.",
+ "Betelgeuse: the last line of defense is opening.",
+ "R136a1: defeat the guardian of the ancient core."
+];
+
+const ships=[
+ ["Scout",0,0,115,1.85,85,1,85,105,0x59dfff],
+ ["Fighter",450,0,105,1.60,110,1.2,110,115,0x50aaff],
+ ["Heavy Fighter",800,0,82,1.28,165,1.5,135,120,0xff864a],
+ ["Interceptor",1050,0,150,2.05,88,1.25,95,125,0x00ffcc],
+ ["Sniper",1250,0,98,1.42,105,1.9,110,140,0xb49cff],
+ ["Bomber",1550,0,78,1.08,195,1.7,155,130,0xe8ad55],
+ ["Stealth",1850,0,132,1.9,100,1.42,115,150,0x8972ff],
+ ["Assault",2100,0,110,1.55,165,1.65,155,145,0xff5566],
+ ["Plasma Hunter",2500,0,130,1.65,135,1.9,165,160,0x41ff9b],
+ ["Defender",2800,0,84,1.2,220,1.55,230,165,0xffcd6a],
+ ["Destroyer",3200,0,90,1.15,240,2.15,205,185,0xff795a],
+ ["Quantum Fighter",0,8,162,2.05,145,1.8,165,215,0x5effff],
+ ["Solar Guardian",0,12,128,1.68,210,2.0,240,220,0xffca42],
+ ["Void Hunter",0,16,175,2.12,160,2.25,200,235,0xc489ff],
+ ["Legendary Ship",0,24,185,2.25,260,2.55,280,260,0xffdf79]
+];
+
+const shipNamesPl=[
+ "Zwiadowca","Myśliwiec","Ciężki myśliwiec","Przechwytujący",
+ "Snajper","Bombowiec","Stealth","Szturmowiec",
+ "Łowca plazmy","Obrońca","Niszczyciel","Myśliwiec kwantowy",
+ "Strażnik Słońca","Łowca Pustki","Legendarny statek"
+];
+
+const upgradeNamesEn=[
+ "Engines","Agility","Armor","Shields",
+ "Lasers","Missiles","Cooling",
+ "Thermal Resistance","Reactor"
+];
+const upgradeNamesPl=[
+ "Silniki","Zwrotność","Pancerz","Osłony",
+ "Lasery","Rakiety","Chłodzenie",
+ "Odporność termiczna","Reaktor"
+];
+
+const I18N={
+ en:{
+  docTitle:"SPACE DEFENDERS — Ultimate Edition",
+  loading:"SPACE DEFENDERS · INITIALIZING SYSTEMS",
+  saveFail:"Save unavailable in this browser",
+  saveOff:"Save unavailable.",
+  newGameConfirm:"Start a new game? The current save will be replaced.",
+  noBackup:"No previous save.",
+  restoreConfirm:"Restore the backup save?",
+  restoreFail:"Could not read the backup.",
+  notEnoughCurrency:"Not enough credits or gold stars.",
+  notEnoughUpgrade:"Not enough credits or ore.",
+  secureSector:"Secure the sector",
+  survivalWave1:"SURVIVAL · WAVE 1",
+  survivalWave:"SURVIVAL · WAVE {n}",
+  ftlJump:"FTL JUMP ·",
+  noTarget:"NO TARGET LOCKED",
+  empPulse:"EMP · DEFENSE PULSE",
+  bossPhase:"BOSS · PHASE {p} · REINFORCEMENTS!",
+  dreadAlert:"ALERT · ALIEN DREADNOUGHT",
+  artifactFound:"ALIEN ARTIFACT DISCOVERED",
+  orePickup:"+2 ORE · +35 CR",
+  solarWarning:"SOLAR GRAVITY WARNING",
+  tempWarning:"CRITICAL TEMPERATURE",
+  hull:"HULL",
+  shield:"SHIELD",
+  energy:"ENERGY",
+  temp:"TEMP",
+  kills:"KILLS",
+  dreadPhase:"DREADNOUGHT · PHASE {p}",
+  explore:"EXPLORATION",
+  waveN:"WAVE {n}",
+  missionN:"MISSION {n}",
+  msl:"MSL",
+  emp:"EMP",
+  ready:"READY",
+  combo:"COMBO",
+  back:"← BACK",
+  eyebrow:"ORBITAL DEFENSE COMMAND",
+  tagline:"DEFEND THE SOLAR SYSTEM.<br>EXPLORE THE UNIVERSE.",
+  continue:"▶ CONTINUE",
+  newGame:"NEW GAME",
+  campaign:"CAMPAIGN",
+  galaxyMap:"GALAXY MAP",
+  galaxyMapExplore:"GALAXY MAP · EXPLORATION",
+  hangarUpgrades:"HANGAR · UPGRADES",
+  starExploration:"STAR EXPLORATION",
+  survival:"SURVIVAL",
+  achievements:"ACHIEVEMENTS · SPACEPEDIA",
+  settings:"SETTINGS",
+  edition:"ULTIMATE EDITION · BUILD 0.1 · WEBGL",
+  pause:"PAUSED",
+  resume:"▶ RESUME FLIGHT",
+  exitMenu:"EXIT TO MENU",
+  campaignTitle:"CAMPAIGN",
+  operation:"Operation: Ancient Core",
+  chapters:"Chapters completed: {a} / {b}",
+  finishMission:"★ Finish the mission<br>★ Do not use missiles",
+  startMission:"START MISSION",
+  campaignComplete:"CAMPAIGN COMPLETE",
+  flight:"FLY",
+  mapStarsHint:"Separate star systems reachable by FTL drive. Sizes are not to scale.",
+  mapPlanetsHint:"Choose an FTL jump target. Green markers show visited locations.",
+  starsBtn:"STARS",
+  groupPlanet:"PLANETS",
+  groupDwarf:"DWARF PLANETS",
+  groupCandidate:"EXPLORATION OBJECTS / CANDIDATES",
+  groupMoon:"MOONS",
+  groupStar:"STAR SYSTEMS",
+  groupSun:"SUN",
+  discovered:"DISCOVERED",
+  undiscovered:"UNDISCOVERED",
+  hangar:"HANGAR",
+  dragRotate:"Drag to rotate the model.",
+  statSpeed:"Speed",
+  statArmor:"Armor",
+  statShield:"Shields",
+  statEnergy:"Energy",
+  upgrades:"UPGRADES",
+  paint:"PAINT",
+  active:"ACTIVE",
+  select:"SELECT",
+  upgradesHint:"Technologies apply to the entire fleet.",
+  level:"LEVEL",
+  max:"MAX",
+  hangarBack:"← HANGAR",
+  shipDestroyed:"SHIP DESTROYED",
+  unitsDestroyed:"Units destroyed: {n}",
+  retry:"RETRY FLIGHT",
+  menu:"MENU",
+  sectorSecure:"SECTOR SECURED",
+  missionComplete:"Mission complete.",
+  timeSec:"Time: {n} s",
+  nextMission:"NEXT MISSION",
+  exploreSector:"EXPLORE SECTOR",
+  achievementsTitle:"ACHIEVEMENTS",
+  ach1:"First Blood",
+  ach2:"Defender of Earth",
+  ach3:"Ace of the Skies",
+  ach4:"Explorer",
+  ach5:"Collector",
+  ach6:"Archaeologist",
+  ach7:"Survival Veteran",
+  ach8:"Guardian of the Stars",
+  spacepedia:"SPACEPEDIA",
+  visitedLoc:"Locations visited: {a} / {b}",
+  totalKills:"Total units destroyed: {n}",
+  survivalRecord:"Survival record: {n}",
+  spacepediaBody:"A star's radius, mass, luminosity, and distance are different properties. R136a1 stands out in mass and luminosity. The sizes of red supergiants, such as UY Scuti or Stephenson 2-18, carry large uncertainty. The game does not present them as a settled ranking.",
+  tempAbout:"Temperature ≈ {n} K",
+  kind_planet:"Planet",
+  kind_moon:"Moon",
+  kind_dwarf:"Dwarf planet",
+  kind_candidate:"Exploration object",
+  kind_star:"Star",
+  sens:"Control sensitivity",
+  assist:"Aim assist",
+  camDist:"Camera distance",
+  stickSize:"Joystick size",
+  sound:"SOUND",
+  radar:"RADAR",
+  on:"ON",
+  off:"OFF",
+  controls:"CONTROLS",
+  controlsBody:"W/S — thrust · A/D — strafe<br>Mouse / arrows — rotate<br>Q/E — roll · X/Z — up/down<br>Space / LMB — laser · R — missile<br>Shift — boost · Ctrl — brake<br>F — EMP · C — camera · T/Tab — target<br>M — map · Esc — pause",
+  controlsHint:"Click the game view to capture the mouse. If the browser does not support pointer lock, hold the right mouse button while turning.",
+  restoreBackup:"RESTORE PREVIOUS SAVE",
+  btnFire:"FIRE",
+  btnMsl:"MSL",
+  btnBoost:"BOOST",
+  btnEmp:"EMP",
+  btnCam:"CAM",
+  btnLock:"LOCK"
+ },
+ pl:{
+  docTitle:"SPACE DEFENDERS — Edycja Ultimate",
+  loading:"SPACE DEFENDERS · INICJALIZACJA SYSTEMÓW",
+  saveFail:"Zapis niedostępny w tej przeglądarce",
+  saveOff:"Zapis niedostępny.",
+  newGameConfirm:"Rozpocząć nową grę? Obecny zapis zostanie zastąpiony.",
+  noBackup:"Brak poprzedniego zapisu.",
+  restoreConfirm:"Przywrócić kopię zapisu?",
+  restoreFail:"Nie udało się odczytać kopii.",
+  notEnoughCurrency:"Za mało kredytów lub złotych gwiazdek.",
+  notEnoughUpgrade:"Brakuje kredytów lub surowców.",
+  secureSector:"Zabezpiecz sektor",
+  survivalWave1:"SURVIVAL · FALA 1",
+  survivalWave:"SURVIVAL · FALA {n}",
+  ftlJump:"SKOK FTL ·",
+  noTarget:"BRAK NAMIERZONEGO CELU",
+  empPulse:"EMP · IMPULS OBRONNY",
+  bossPhase:"BOSS · FAZA {p} · POSIŁKI!",
+  dreadAlert:"ALERT · ALIEN DREADNOUGHT",
+  artifactFound:"ODKRYTO ARTEFAKT OBCYCH",
+  orePickup:"+2 SUROWCE · +35 CR",
+  solarWarning:"OSTRZEŻENIE: GRAWITACJA SŁONECZNA",
+  tempWarning:"TEMPERATURA KRYTYCZNA",
+  hull:"KADŁUB",
+  shield:"OSŁONA",
+  energy:"ENERGIA",
+  temp:"TEMP",
+  kills:"ZABICIA",
+  dreadPhase:"DREADNOUGHT · FAZA {p}",
+  explore:"EKSPLORACJA",
+  waveN:"FALA {n}",
+  missionN:"MISJA {n}",
+  msl:"RAK",
+  emp:"EMP",
+  ready:"GOTOWE",
+  combo:"SERIA",
+  back:"← POWRÓT",
+  eyebrow:"DOWÓDZTWO OBRONY ORBITALNEJ",
+  tagline:"BROŃ UKŁADU SŁONECZNEGO.<br>EKSPLORUJ WSZECHŚWIAT.",
+  continue:"▶ KONTYNUUJ",
+  newGame:"NOWA GRA",
+  campaign:"KAMPANIA",
+  galaxyMap:"MAPA GALAKTYKI",
+  galaxyMapExplore:"MAPA GALAKTYKI · EKSPLORACJA",
+  hangarUpgrades:"HANGAR · ULEPSZENIA",
+  starExploration:"EKSPLORACJA GWIAZD",
+  survival:"PRZETRWANIE",
+  achievements:"OSIĄGNIĘCIA · SPACEPEDIA",
+  settings:"USTAWIENIA",
+  edition:"EDYCJA ULTIMATE · BUILD 0.1 · WEBGL",
+  pause:"PAUZA",
+  resume:"▶ WZNÓW LOT",
+  exitMenu:"WYJDŹ DO MENU",
+  campaignTitle:"KAMPANIA",
+  operation:"Operacja: Pradawny Rdzeń",
+  chapters:"Ukończone rozdziały: {a} / {b}",
+  finishMission:"★ Zakończ misję<br>★ Nie używaj rakiet",
+  startMission:"ROZPOCZNIJ MISJĘ",
+  campaignComplete:"KAMPANIA UKOŃCZONA",
+  flight:"LOT",
+  mapStarsHint:"Oddzielne układy gwiezdne dostępne przez napęd FTL. Rozmiary są umowne.",
+  mapPlanetsHint:"Wybierz cel skoku FTL. Zielone oznaczenia wskazują odwiedzone lokacje.",
+  starsBtn:"GWIAZDY",
+  groupPlanet:"PLANETY",
+  groupDwarf:"PLANETY KARŁOWATE",
+  groupCandidate:"OBIEKTY EKSPLORACYJNE / KANDYDACI",
+  groupMoon:"KSIĘŻYCE",
+  groupStar:"UKŁADY GWIEZDNE",
+  groupSun:"SŁOŃCE",
+  discovered:"ODKRYTO",
+  undiscovered:"NIEODKRYTE",
+  hangar:"HANGAR",
+  dragRotate:"Przeciągnij, aby obrócić model.",
+  statSpeed:"Prędkość",
+  statArmor:"Pancerz",
+  statShield:"Osłony",
+  statEnergy:"Energia",
+  upgrades:"ULEPSZENIA",
+  paint:"MALOWANIE",
+  active:"AKTYWNY",
+  select:"WYBIERZ",
+  upgradesHint:"Technologie są dostępne dla całej floty.",
+  level:"POZIOM",
+  max:"MAX",
+  hangarBack:"← HANGAR",
+  shipDestroyed:"STATEK ZNISZCZONY",
+  unitsDestroyed:"Zniszczone jednostki: {n}",
+  retry:"PONÓW LOT",
+  menu:"MENU",
+  sectorSecure:"SEKTOR ZABEZPIECZONY",
+  missionComplete:"Misja zakończona.",
+  timeSec:"Czas: {n} s",
+  nextMission:"NASTĘPNA MISJA",
+  exploreSector:"EKSPLORUJ SEKTOR",
+  achievementsTitle:"OSIĄGNIĘCIA",
+  ach1:"Pierwsza krew",
+  ach2:"Obrońca Ziemi",
+  ach3:"As przestworzy",
+  ach4:"Odkrywca",
+  ach5:"Kolekcjoner",
+  ach6:"Archeolog",
+  ach7:"Weteran Survival",
+  ach8:"Strażnik gwiazd",
+  spacepedia:"SPACEPEDIA",
+  visitedLoc:"Odwiedzone lokacje: {a} / {b}",
+  totalKills:"Łącznie zniszczonych jednostek: {n}",
+  survivalRecord:"Rekord Survival: {n}",
+  spacepediaBody:"Promień, masa, jasność i odległość gwiazdy to różne cechy. R136a1 wyróżnia się masą i jasnością. Rozmiary czerwonych nadolbrzymów, takich jak UY Scuti czy Stephenson 2-18, są obarczone dużą niepewnością. Gra nie przedstawia ich jako rozstrzygniętego rankingu.",
+  tempAbout:"Temperatura ≈ {n} K",
+  kind_planet:"Planeta",
+  kind_moon:"Księżyc",
+  kind_dwarf:"Planeta karłowata",
+  kind_candidate:"Obiekt eksploracyjny",
+  kind_star:"Gwiazda",
+  sens:"Czułość sterowania",
+  assist:"Wspomaganie celowania",
+  camDist:"Odległość kamery",
+  stickSize:"Rozmiar joysticka",
+  sound:"DŹWIĘK",
+  radar:"RADAR",
+  on:"WŁ",
+  off:"WYŁ",
+  controls:"STEROWANIE",
+  controlsBody:"W/S — ciąg · A/D — ruch boczny<br>Mysz / strzałki — obrót<br>Q/E — przechył · X/Z — góra/dół<br>Spacja / LPM — laser · R — rakieta<br>Shift — dopalacz · Ctrl — hamowanie<br>F — EMP · C — kamera · T/Tab — cel<br>M — mapa · Esc — pauza",
+  controlsHint:"Kliknij obszar gry, aby przejąć mysz. Jeżeli przeglądarka nie obsługuje blokady kursora, przytrzymaj prawy przycisk myszy podczas obracania.",
+  restoreBackup:"PRZYWRÓĆ POPRZEDNI ZAPIS",
+  btnFire:"OGN",
+  btnMsl:"RAK",
+  btnBoost:"DOP",
+  btnEmp:"EMP",
+  btnCam:"KAM",
+  btnLock:"CEL"
+ }
+};
+
+function t(key,vars){
+ const pack=I18N[lang]||I18N.en;
+ let s=pack[key]??I18N.en[key]??key;
+ if(vars){
+  for(const k in vars)s=s.split("{"+k+"}").join(vars[k]);
+ }
+ return s;
+}
+function displayName(info){
+ if(!info)return "";
+ return lang==="pl"?(info.namePl||info.name):(info.nameEn||info.name);
+}
+function shipName(i){
+ return lang==="pl"?shipNamesPl[i]:ships[i][0];
+}
+function upgradeName(i){
+ return (lang==="pl"?upgradeNamesPl:upgradeNamesEn)[i];
+}
+function storyText(i){
+ const arr=lang==="pl"?storiesPl:storiesEn;
+ return arr[i]||t("secureSector");
+}
+function langBtnText(){
+ return lang==="pl"
+  ?"JĘZYK: POLSKI → ENGLISH"
+  :"LANGUAGE: ENGLISH → POLSKI";
+}
+function refreshNameLabels(){
+ for(const b of bodies){
+  if(b.label)setObjectLabel(b.label,displayName(b.info));
+ }
+}
+function updateTouchLabels(){
+ $("fire").textContent=t("btnFire");
+ $("rocket").textContent=t("btnMsl");
+ $("boost").textContent=t("btnBoost");
+ $("skill").textContent=t("btnEmp");
+ $("cam").textContent=t("btnCam");
+ $("lock").textContent=t("btnLock");
+}
+function applyLangChrome(){
+ document.documentElement.lang=lang;
+ document.title=t("docTitle");
+ updateTouchLabels();
+}
+function toggleLang(){
+ lang=lang==="pl"?"en":"pl";
+ data.settings.lang=lang;
+ refreshNameLabels();
+ applyLangChrome();
+ save();
+ show(screen);
+}
+
+function fresh(){
+ return {
+  credits:300,stars:0,ore:0,artifacts:0,
+  ship:0,owned:[0],up:Array(9).fill(0),
+  completed:{},chapter:0,visited:[2],
+  kills:0,bestWave:0,paint:0,
+  settings:{
+   sensitivity:1,assist:.15,distance:15,
+   sound:true,radar:true,stick:126,
+   lang:"en"
+  },
+  started:false
+ };
+}
+
+let data=fresh();
+try{
+ let s=localStorage.getItem(SAVE);
+ if(s){
+  const d=JSON.parse(s);
+  data={...fresh(),...d,
+   settings:{...fresh().settings,...d.settings}};
+ }
+}catch(e){savedOK=false}
+lang=data.settings.lang==="pl"?"pl":"en";
+data.settings.lang=lang;
+
+function save(){
+ try{
+  localStorage.setItem(SAVE,JSON.stringify(data));
+ }catch(e){
+  savedOK=false;
+  notify(t("saveFail"));
+ }
+}
+
+let audio=null;
+function enableAudio(){
+ try{
+  if(!audio)audio=new AudioContext();
+  if(audio.state==="suspended")audio.resume();
+ }catch(e){}
+}
+function sound(f,d=.1,type="sine",volume=.035,end=0){
+ if(!audio||!data.settings.sound)return;
+ const o=audio.createOscillator();
+ const g=audio.createGain();
+ o.type=type;
+ o.frequency.setValueAtTime(f,audio.currentTime);
+ if(end)o.frequency.exponentialRampToValueAtTime(
+  Math.max(1,end),audio.currentTime+d);
+ g.gain.setValueAtTime(volume,audio.currentTime);
+ g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);
+ o.connect(g);g.connect(audio.destination);
+ o.start();o.stop(audio.currentTime+d);
+}
+
+function notify(text,duration=3){
+ $("notice").textContent=text;
+ noticeTime=duration;
+}
+
+function planetTexture(info,index){
+ const w=mobile?512:1024,h=w/2;
+ const c=makeCanvas(w,h),g=c.getContext("2d");
+ const rand=rng(index*451+323);
+ const base=new THREE.Color(info.color);
+ g.fillStyle="#"+base.getHexString();
+ g.fillRect(0,0,w,h);
+
+ const gas=[1,4,5,6,7].includes(index);
+ if(gas){
+  for(let y=0;y<h;y++){
+   let n=Math.sin(y*.13)*.07+
+    Math.sin(y*.05)*.12+rand()*.08;
+   g.fillStyle=n>0?
+    `rgba(255,235,210,${Math.abs(n)})`:
+    `rgba(25,19,42,${Math.abs(n)})`;
+   g.fillRect(0,y,w,1);
+  }
+  for(let i=0;i<470;i++){
+   g.fillStyle=rand()>.5?"#ffffff0e":"#23183a0d";
+   g.beginPath();
+   g.ellipse(rand()*w,rand()*h,rand()*100+10,
+    rand()*5+1,0,0,TAU);
+   g.fill();
+  }
+  if(index===4||index===7){
+   for(let i=0;i<14;i++){
+    g.fillStyle=index===4?"#a3472a38":"#111d5838";
+    g.beginPath();
+    g.ellipse(w*.68,h*.63,
+     w*(.09-i*.004),h*(.05-i*.0025),-.08,0,TAU);
+    g.fill();
+   }
+  }
+ }else if(index===2){
+  for(let i=0;i<36;i++){
+   let x=rand()*w,y=h*(.15+rand()*.7);
+   for(let j=0;j<55;j++){
+    x+=(rand()-.5)*w*.044;
+    y+=(rand()-.5)*h*.06;
+    g.fillStyle=["#4a6941","#6e7d43","#7b7449","#3c673c"][
+     Math.floor(rand()*4)];
+    g.beginPath();
+    g.arc(x,y,rand()*w*.02+3,0,TAU);
+    g.fill();
+   }
+  }
+  for(let i=0;i<600;i++){
+   g.fillStyle="#ffffff27";
+   g.beginPath();
+   g.ellipse(rand()*w,rand()*h,
+    rand()*35+5,rand()*5+1,rand()*.4,0,TAU);
+   g.fill();
+  }
+  g.fillStyle="#dbf7ffb0";
+  g.fillRect(0,0,w,h*.055);
+  g.fillRect(0,h*.945,w,h*.055);
+ }else{
+  for(let i=0;i<3000;i++){
+   let x=rand()*w,y=rand()*h;
+   let r=rand()**3*w*.035+1;
+   g.fillStyle=rand()>.5?"#fff4de19":"#160d231c";
+   g.beginPath();g.arc(x,y,r,0,TAU);g.fill();
+  }
+ }
+ const img=g.getImageData(0,0,w,h);
+ for(let i=0;i<img.data.length;i+=4){
+  let n=(rand()-.5)*(gas?10:23);
+  for(let k=0;k<3;k++)img.data[i+k]+=n;
+ }
+ g.putImageData(img,0,0);
+ const tex=textureOf(c);
+ tex.wrapS=THREE.RepeatWrapping;
+ return tex;
+}
+
+const sphere=new THREE.SphereGeometry(1,mobile?40:64,mobile?24:40);
+const bodies=[];
+let activeStar=null;
+
+function buildWorld(){
+ const count=locations.length;
+ for(let i=0;i<count;i++){
+  const l=locations[i];
+  const group=new THREE.Group();
+  let mat;
+  if(l.kind==="star"){
+   mat=new THREE.MeshBasicMaterial({color:l.color});
+  }else{
+   mat=new THREE.MeshStandardMaterial({
+    color:l.color,roughness:.88,metalness:.04
+   });
+  }
+  const mesh=new THREE.Mesh(sphere,mat);
+  mesh.scale.setScalar(l.r);
+  if(i===10)mesh.scale.x*=1.5;
+  group.add(mesh);
+
+  const label=objectNameLabel(displayName(l),l.r);
+  group.add(label);
+
+  if(l.kind==="star"){
+   const halo=glow(l.color,l.r*4.5,.9);
+   group.add(halo);
+   group.userData.halo=halo;
+  }else if(l.kind==="planet"){
+   let atm=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({
+    color:i===2?0x54adff:l.color,
+    transparent:true,opacity:.13,side:THREE.BackSide,
+    blending:THREE.AdditiveBlending,depthWrite:false
+   }));
+   atm.scale.setScalar(l.r*1.045);
+   group.add(atm);
+  }
+
+  if(i===5||i===6||i===10){
+   let rings=new THREE.Group();
+   for(let j=0;j<15;j++){
+    let a=l.r*(1.26+j*.057);
+    let ring=new THREE.Mesh(
+     new THREE.RingGeometry(a,a+l.r*.047,96),
+     new THREE.MeshBasicMaterial({
+      color:i===5?0xc9b99a:0xa3c9d0,
+      side:THREE.DoubleSide,
+      transparent:true,
+      opacity:j===8?.04:.12+(j%4)*.1,
+      depthWrite:false
+     })
+    );
+    rings.add(ring);
+   }
+   rings.rotation.x=1.28;
+   rings.rotation.y=.3;
+   group.add(rings);
+  }
+
+  if(i<SUN){
+   if(l.kind==="moon"){
+    const parent=bodies[l.parent];
+    let a=i*2.4;
+    let d=locations[l.parent].r+350+(i%5)*170;
+    group.position.copy(parent.group.position)
+     .add(V(Math.cos(a)*d,Math.sin(a*.8)*120,Math.sin(a)*d));
+   }else{
+    let orbit=[1800,2900,4300,5800,9000,12300,15800,19500][i]
+     ||(i===8?7300:22200+(i-9)*1600);
+    let a=i*2.39996;
+    group.position.set(
+     Math.cos(a)*orbit,
+     Math.sin(a*.74)*180,
+     Math.sin(a)*orbit
+    );
+   }
+  }
+  if(i>SUN)group.visible=false;
+  solar.add(group);
+  bodies.push({group,mesh,info:l,textured:false,label});
+ }
+}
+buildWorld();
+
+function detailBody(i){
+ const b=bodies[i];
+ if(!b||b.textured)return;
+ b.mesh.material.map=planetTexture(b.info,i);
+ b.mesh.material.color.set(0xffffff);
+ b.mesh.material.needsUpdate=true;
+ b.textured=true;
+}
+
+function setSystem(i){
+ const extra=i>SUN;
+ bodies.forEach((b,j)=>{
+  b.group.visible=extra?j===i:j<=SUN;
+ });
+ activeStar=bodies[extra?i:SUN];
+ starLight.position.copy(activeStar.group.position);
+ starLight.color.set(activeStar.info.color);
+ if(i<=SUN)detailBody(i);
+ else detailBody(i);
+ light.position.set(600,450,800);
+}
+
+const geoBox=new THREE.BoxGeometry(1,1,1);
+const geoCone=new THREE.ConeGeometry(1,1,8);
+const geoRock=new THREE.DodecahedronGeometry(1,0);
+
+function solid(color,metal=.62,rough=.35){
+ return new THREE.MeshStandardMaterial({
+  color,metalness:metal,roughness:rough
+ });
+}
+
+function part(parent,geo,mat,x,y,z,sx,sy,sz){
+ const m=new THREE.Mesh(geo,mat);
+ m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+ parent.add(m);return m;
+}
+
+function shipModel(index,enemy=false){
+ const g=new THREE.Group();
+ let spec=ships[index%ships.length];
+ const accent=enemy?0xff304c:
+  data.paint===1?0xffb541:data.paint===2?0x8c66ff:spec[9];
+ const hull=solid(enemy?0x482534:
+  [0x8d9cac,0x4b6078,0x75818a,0x25364c][index%4]);
+ const dark=solid(0x142135);
+ const trim=new THREE.MeshStandardMaterial({
+  color:accent,emissive:accent,emissiveIntensity:.55,
+  metalness:.45,roughness:.28
+ });
+ const glass=new THREE.MeshStandardMaterial({
+  color:0x1a466d,metalness:.8,roughness:.11,
+  emissive:enemy?0x550011:0x003853
+ });
+ const width=1.7+(index%5)*.37;
+ const length=4.2+(index%4)*.6;
+ part(g,geoBox,hull,0,0,.1,1.28,.75,length*.77);
+ const nose=part(g,geoCone,hull,0,0,-length*.46,.79,2,.65);
+ nose.rotation.x=-Math.PI/2;
+ part(g,sphere,glass,0,.44,-.48,.55,.43,1.18);
+
+ for(let side of [-1,1]){
+  const wing=new THREE.Shape();
+  wing.moveTo(.32,-1.5);
+  wing.lineTo(width,.38+(index%3)*.42);
+  wing.lineTo(width*.94,1.5);
+  wing.lineTo(.32,1.56);
+  wing.closePath();
+  let geometry=new THREE.ExtrudeGeometry(wing,{
+   depth:.16,bevelEnabled:false
+  });
+  const m=new THREE.Mesh(geometry,hull);
+  m.rotation.x=Math.PI/2;
+  m.scale.x=side;
+  m.position.y=.08;
+  g.add(m);
+
+  part(g,geoBox,trim,side*width*.91,.03,.94,
+   .12,.18,1.2);
+  part(g,geoBox,dark,side*.86,0,.77,
+   .52,.56,2.45);
+  const fin=part(g,geoBox,hull,side*.92,.51,1.45,
+   .15,.9+(index%3)*.16,.98);
+  fin.rotation.z=-side*.28;
+  part(g,geoBox,trim,side*.87,.04,2.02,
+   .38,.32,.12);
+  let engine=glow(accent,1.75,.95);
+  engine.position.set(side*.87,0,2.19);
+  g.add(engine);
+  part(g,geoBox,dark,side*width*.68,-.11,-.33,
+   .16,.17,2.4);
+  if(index>=5){
+   part(g,geoBox,hull,side*1.48,-.15,.3,
+    .46,.47,2.9);
+  }
+  if(index>=10){
+   part(g,geoBox,trim,side*1.49,.1,.34,
+    .12,.1,2.4);
+   part(g,geoBox,dark,side*width*.85,.2,1.5,
+    .47,.55,1.13);
+  }
+ }
+ return g;
+}
+
+const player={
+ pos:V(),vel:V(),q:new THREE.Quaternion(),
+ hp:100,shield:100,energy:100,heat:0,
+ missiles:12,fireCD:0,rocketCD:0,skillCD:0,
+ hurt:0,invincible:0,kills:0,usedMissiles:0
+};
+
+let model=shipModel(0);
+scene.add(model);
+
+function stats(){
+ let s=ships[data.ship],u=data.up;
+ return {
+  speed:s[3]*(1+u[0]*.12),
+  turn:s[4]*(1+u[1]*.09),
+  hp:s[5]*(1+u[2]*.2),
+  power:s[6]*(1+u[4]*.17),
+  shield:s[7]*(1+u[3]*.2),
+  energy:s[8]*(1+u[8]*.15),
+  rockets:12+u[5]*3+(data.ship===5?8:0)
+ };
+}
+
+function disposeTree(obj){
+ const mats=new Set(),geos=new Set();
+ obj.traverse(o=>{
+  if(o.material)mats.add(o.material);
+  if(o.geometry&&![
+   sphere,geoBox,geoCone,geoRock
+  ].includes(o.geometry)&&!o.isSprite)
+   geos.add(o.geometry);
+ });
+ mats.forEach(m=>{
+  if(m.userData&&m.userData.labelMap&&m.map)m.map.dispose();
+  m.dispose();
+ });
+ geos.forEach(g=>g.dispose());
+}
+
+function replaceModel(){
+ scene.remove(model);
+ disposeTree(model);
+ model=shipModel(data.ship);
+ scene.add(model);
+}
+
+const enemies=[],shots=[],effects=[],rocks=[],items=[];
+
+function removeObject(o){
+ dynamic.remove(o);
+ disposeTree(o);
+}
+
+function clearDynamic(){
+ for(let o of [...dynamic.children])removeObject(o);
+ enemies.length=shots.length=effects.length=rocks.length=items.length=0;
+ selected=null;
+}
+
+function addEffect(o,life,vel=V(),grow=0){
+ dynamic.add(o);
+ effects.push({o,life,max:life,vel,grow});
+}
+
+function explosion(pos,size=1){
+ const flare=glow(0xffa344,size*15,1);
+ flare.position.copy(pos);
+ addEffect(flare,.5,V(),size*18);
+ const n=mobile?7:14;
+ for(let i=0;i<n;i++){
+  let spark=new THREE.Mesh(geoBox,
+   new THREE.MeshBasicMaterial({color:i%2?0xff7b31:0xffe9a2}));
+  spark.position.copy(pos);
+  spark.scale.setScalar(size*(.1+Math.random()*.3));
+  addEffect(spark,.3+Math.random()*.5,
+   V(Math.random()-.5,Math.random()-.5,Math.random()-.5)
+   .multiplyScalar(30*size));
+ }
+ sound(110,.32,"sawtooth",.045,25);
+}
+
+function beam(a,b,color=0x53efff){
+ let geo=new THREE.BufferGeometry().setFromPoints([a,b]);
+ let l=new THREE.Line(geo,new THREE.LineBasicMaterial({
+  color,transparent:true,opacity:1,
+  blending:THREE.AdditiveBlending
+ }));
+ addEffect(l,.085);
+}
+
+function field(){
+ const rand=rng(238+locationID*27);
+ for(let i=0;i<(mobile?35:80);i++){
+  let r=1.8+rand()*13;
+  let m=new THREE.Mesh(geoRock,
+   solid([0x514e50,0x645d53,0x3c414b][i%3],.12,.93));
+  let angle=rand()*TAU;
+  let d=160+rand()*850;
+  m.position.copy(player.pos).add(
+   V(Math.cos(angle)*d,(rand()-.5)*550,Math.sin(angle)*d));
+  m.scale.set(r,r*(.65+rand()*.5),r*(.73+rand()*.6));
+  m.rotation.set(rand()*6,rand()*6,rand()*6);
+  dynamic.add(m);rocks.push({o:m,r});
+ }
+
+ for(let i=0;i<12;i++){
+  const rare=i===0;
+  let m=new THREE.Mesh(new THREE.OctahedronGeometry(1.8),
+   new THREE.MeshStandardMaterial({
+    color:rare?0xffcc55:0x51ffdc,
+    emissive:rare?0xa65e00:0x00a579
+   }));
+  m.position.copy(player.pos).add(
+   V((rand()-.5)*460,(rand()-.5)*180,-50-rand()*380));
+  const halo=glow(rare?0xffca43:0x37ffde,10);
+  m.add(halo);dynamic.add(m);
+  items.push({o:m,rare});
+ }
+}
+
+function forward(){
+ return V(0,0,-1).applyQuaternion(player.q);
+}
+function right(){
+ return V(1,0,0).applyQuaternion(player.q);
+}
+function up(){
+ return V(0,1,0).applyQuaternion(player.q);
+}
+
+function spawnEnemy(i,boss=false,reinforcement=false){
+ const level=Math.min(18,data.chapter+wave-1);
+ const type=boss?10:(i+locationID+wave)%6;
+ const modelIndex=boss?14:[0,3,2,5,4,6][type];
+ const o=shipModel(modelIndex,true);
+ const scale=boss?4.4:type===2?1.5:1;
+ o.scale.setScalar(scale);
+ const a=i*2.4;
+ const dist=135+Math.random()*140;
+ o.position.copy(player.pos)
+  .addScaledVector(forward(),dist)
+  .addScaledVector(right(),Math.cos(a)*(boss?10:70))
+  .addScaledVector(up(),Math.sin(a)*(boss?5:42));
+
+ let max=boss?420+level*42:
+  [36,30,76,60,42,40][type]+level*3;
+ let e={
+  o,type,boss,hp:max,max,
+  radius:boss?15:type===2?5:3.5,
+  cd:1+Math.random()*1.6,
+  stun:0,seed:Math.random()*TAU,
+  phase:1,vel:V(),reinforcement
+ };
+ dynamic.add(o);enemies.push(e);
+ return e;
+}
+
+function startWave(){
+ const n=mode==="survival"?
+  Math.min(12,3+wave):3+Math.min(5,Math.floor(data.chapter/4));
+ for(let i=0;i<n;i++)spawnEnemy(i);
+ remaining=n;
+ stage=1;
+}
+
+function enter(id,newMode="explore"){
+ enableAudio();
+ clearDynamic();
+ locationID=id;mode=newMode;
+ elapsed=0;wave=1;combo=0;stage=0;
+ missionDone=false;selected=null;
+ data.started=true;
+ if(!data.visited.includes(id))data.visited.push(id);
+ setSystem(id);
+ replaceModel();
+
+ const l=locations[id],b=bodies[id];
+ const distance=l.kind==="star"?l.r*2.8:l.r+500;
+ player.pos.copy(b.group.position).add(V(0,l.r*.22,distance));
+ player.vel.set(0,0,0);
+ player.q.identity();
+ const s=stats();
+ Object.assign(player,{
+  hp:s.hp,shield:s.shield,energy:s.energy,
+  missiles:s.rockets,heat:0,fireCD:0,
+  rocketCD:0,skillCD:0,hurt:0,
+  invincible:2,kills:0,usedMissiles:0
+ });
+ model.position.copy(player.pos);
+ model.quaternion.copy(player.q);
+
+ field();
+ if(mode!=="explore")startWave();
+ else{
+  for(let i=0;i<3;i++)spawnEnemy(i);
+  stage=0;
+ }
+ camera.position.copy(player.pos).add(V(0,3,15));
+ camera.quaternion.copy(player.q);
+ save();resume();
+
+ notify(mode==="campaign"?
+  storyText(data.chapter):
+  mode==="survival"?t("survivalWave1"):
+  t("ftlJump")+" "+displayName(l).toUpperCase(),4);
+ sound(100,.8,"sine",.06,900);
+}
+
+function damage(amount,bypass=false){
+ if(player.invincible>0||state!=="playing")return;
+ player.hurt=2.8;
+ let hit=bypass?0:Math.min(player.shield,amount);
+ player.shield-=hit;
+ player.hp-=amount-hit;
+ if(player.hp<=0){
+  player.hp=0;
+  explosion(player.pos,3);
+  data.bestWave=Math.max(data.bestWave,
+   mode==="survival"?wave:0);
+  save();show("dead");
+ }
+}
+
+function hurtEnemy(e,dmg){
+ if(!e||e.hp<=0)return;
+ e.hp-=dmg;
+ if(e.hp>0)return;
+ const p=e.o.position.clone();
+ explosion(p,e.boss?4:1);
+ removeObject(e.o);
+ const i=enemies.indexOf(e);
+ if(i>=0)enemies.splice(i,1);
+ if(selected===e)selected=null;
+ combo=comboTime>0?combo+1:1;comboTime=4;
+ player.kills++;data.kills++;
+ data.credits+=(e.boss?170:18)+Math.min(combo,10)*2;
+ save();
+}
+
+function combatProgress(){
+ if(enemies.length||missionDone)return;
+ if(mode==="explore")return;
+
+ if(stage===1&&(mode==="campaign"||wave%3===0)){
+  stage=2;
+  selected=spawnEnemy(0,true);
+  notify(t("dreadAlert"),3);
+  return;
+ }
+
+ if(mode==="survival"){
+  wave++;
+  data.bestWave=Math.max(wave,data.bestWave);
+  data.credits+=70;
+  player.hp=Math.min(stats().hp,player.hp+30);
+  player.shield=stats().shield;
+  player.missiles=Math.min(stats().rockets,player.missiles+4);
+  startWave();
+  notify(t("survivalWave",{n:wave}));
+  save();return;
+ }
+
+ missionDone=true;
+ const old=data.completed[locationID]||0;
+ const earned=player.usedMissiles===0?2:1;
+ data.completed[locationID]=Math.max(old,earned);
+ data.stars+=Math.max(0,earned-old);
+ data.credits+=old?120:450;
+ data.ore+=4;
+ if(missionOrder[data.chapter]===locationID)data.chapter++;
+ save();
+ sound(420,.45,"sine",.06,1100);
+ show("victory");
+}
+
+function bestTarget(){
+ let best=null,score=-1;
+ const f=forward();
+ for(let e of enemies){
+  let d=e.o.position.clone().sub(player.pos);
+  const dist=d.length();
+  const dot=d.normalize().dot(f);
+  const rank=dot-dist*.000035;
+  if(rank>score&&dot>.3){
+   score=rank;best=e;
+  }
+ }
+ return best;
+}
+
+function cycleTarget(){
+ if(!enemies.length){selected=null;return}
+ let i=enemies.indexOf(selected);
+ selected=enemies[(i+1)%enemies.length];
+ sound(750,.07);
+}
+
+function shoot(){
+ if(player.fireCD>0||player.energy<3)return;
+ const s=stats();
+ player.fireCD=.115;
+ player.energy-=3;
+
+ const start=player.pos.clone().addScaledVector(forward(),3);
+ const dir=forward();
+ let e=selected||bestTarget();
+ if(e){
+  const toward=e.o.position.clone().sub(start).normalize();
+  if(dir.angleTo(toward)<data.settings.assist)
+   dir.copy(toward);
+ }
+
+ let hit=null,range=700;
+ for(let x of enemies){
+  const d=x.o.position.clone().sub(start);
+  const t=d.dot(dir);
+  if(t<0||t>range)continue;
+  if(d.addScaledVector(dir,-t).length()<x.radius){
+   hit=x;range=t;
+  }
+ }
+ for(let x of rocks){
+  const d=x.o.position.clone().sub(start);
+  const t=d.dot(dir);
+  if(t>0&&t<range&&d.addScaledVector(dir,-t).length()<x.r){
+   range=t;hit=null;
+  }
+ }
+ const end=start.clone().addScaledVector(dir,range);
+ for(let side of [-1,1]){
+  beam(start.clone().addScaledVector(right(),side*1.55),end);
+ }
+ if(hit){
+  hurtEnemy(hit,13*s.power);
+  const flash=glow(0x68eaff,5);
+  flash.position.copy(end);addEffect(flash,.11);
+ }
+ sound(780,.08,"sawtooth",.015,180);
+}
+
+function missile(){
+ if(player.rocketCD>0||!player.missiles)return;
+ let target=selected||bestTarget();
+ if(!target){
+  notify(t("noTarget"),1);
+  return;
+ }
+ player.missiles--;player.usedMissiles++;
+ player.rocketCD=.85;
+ let o=new THREE.Mesh(geoCone,
+  new THREE.MeshBasicMaterial({color:0xffda72}));
+ o.scale.set(.28,1.35,.28);
+ o.position.copy(player.pos).addScaledVector(forward(),4);
+ o.add(glow(0xffa43c,3));
+ dynamic.add(o);
+ shots.push({
+  o,vel:forward().multiplyScalar(140),
+  life:5,target,friendly:true,
+  damage:85*(1+data.up[5]*.19)
+ });
+ sound(170,.28,"sawtooth",.04,650);
+}
+
+function special(){
+ if(player.skillCD>0||player.energy<35)return;
+ player.energy-=35;player.skillCD=12;
+ for(let e of [...enemies]){
+  if(e.o.position.distanceTo(player.pos)<240){
+   e.stun=e.boss?1.2:3.5;
+   hurtEnemy(e,22);
+  }
+ }
+ player.shield=Math.min(stats().shield,player.shield+35);
+ const mesh=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({
+  color:0x34dfff,wireframe:true,
+  transparent:true,opacity:.4,
+  blending:THREE.AdditiveBlending,depthWrite:false
+ }));
+ mesh.position.copy(player.pos);
+ addEffect(mesh,.65,V(),350);
+ notify(t("empPulse"),1.5);
+ sound(850,.6,"sine",.06,80);
+}
+
+function enemyFire(e,spread=0){
+ const o=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({
+  color:e.boss?0xff8a37:0xff3059
+ }));
+ o.scale.setScalar(e.boss?.8:.48);
+ o.position.copy(e.o.position);
+ o.add(glow(0xff2040,e.boss?5:3));
+ dynamic.add(o);
+ const dir=player.pos.clone().sub(o.position)
+  .addScaledVector(player.vel,.3).normalize();
+ dir.x+=(Math.random()-.5)*spread;
+ dir.y+=(Math.random()-.5)*spread;
+ dir.z+=(Math.random()-.5)*spread;
+ shots.push({
+  o,vel:dir.normalize().multiplyScalar(e.boss?115:87),
+  life:6,friendly:false,
+  damage:e.boss?13:7
+ });
+}
+
+function updateEnemies(dt){
+ for(let e of [...enemies]){
+  if(e.stun>0){e.stun-=dt;continue}
+  let dir=player.pos.clone().sub(e.o.position);
+  let d=dir.length();dir.normalize();
+
+  if(e.boss){
+   const phase=e.hp<e.max*.33?3:e.hp<e.max*.66?2:1;
+   if(phase>e.phase){
+    e.phase=phase;
+    spawnEnemy(1,false,true);
+    spawnEnemy(2,false,true);
+    notify(t("bossPhase",{p:phase}));
+   }
+  }
+
+  const desired=e.boss?165:e.type===4?230:e.type===1?70:115;
+  const speed=e.boss?17:e.type===1?52:32;
+  const side=V().crossVectors(dir,V(0,1,0)).normalize();
+  const v=dir.clone().multiplyScalar(
+   clamp((d-desired)*.6,-speed,speed));
+  v.addScaledVector(side,Math.sin(time*.8+e.seed)*speed*.8);
+  v.y+=Math.sin(time*1.3+e.seed)*8;
+  e.vel.lerp(v,1-Math.exp(-dt*2));
+  e.o.position.addScaledVector(e.vel,dt);
+  e.o.lookAt(player.pos);
+  e.o.rotateY(Math.PI);
+  e.cd-=dt;
+  if(e.cd<=0&&d<450){
+   enemyFire(e,.035);
+   if(e.boss&&e.phase>=2){
+    enemyFire(e,.15);enemyFire(e,.15);
+   }
+   e.cd=e.boss?1.35/e.phase:
+    1.65+Math.random()*1.65;
+  }
+  if(d<e.radius+2){
+   damage(25*dt);
+   player.vel.addScaledVector(dir,40*dt);
+  }
+ }
+}
+
+function segmentDistance(a,b,p){
+ const ab=b.clone().sub(a);
+ const t=clamp(p.clone().sub(a).dot(ab)/
+  Math.max(.00001,ab.lengthSq()),0,1);
+ return a.clone().addScaledVector(ab,t).distanceTo(p);
+}
+
+function updateShots(dt){
+ for(let i=shots.length-1;i>=0;i--){
+  const s=shots[i];
+  let prev=s.o.position.clone();
+  s.life-=dt;
+  if(s.friendly&&s.target.hp>0){
+   const desired=s.target.o.position.clone()
+    .sub(s.o.position).normalize().multiplyScalar(200);
+   s.vel.lerp(desired,1-Math.exp(-dt*6));
+  }
+  s.o.position.addScaledVector(s.vel,dt);
+  if(s.friendly){
+   for(let e of [...enemies]){
+    if(segmentDistance(prev,s.o.position,e.o.position)<e.radius+1){
+     hurtEnemy(e,s.damage);s.life=0;
+     explosion(s.o.position,.65);break;
+    }
+   }
+  }else if(segmentDistance(prev,s.o.position,player.pos)<2.5){
+   damage(s.damage);s.life=0;
+  }
+  if(s.life<=0){
+   removeObject(s.o);shots.splice(i,1);
+  }
+ }
+}
+
+function updateEffects(dt){
+ for(let i=effects.length-1;i>=0;i--){
+  let e=effects[i];
+  e.life-=dt;
+  e.o.position.addScaledVector(e.vel,dt);
+  if(e.grow)e.o.scale.addScalar(e.grow*dt);
+  if(e.o.material?.transparent)
+   e.o.material.opacity=Math.max(0,e.life/e.max);
+  if(e.life<=0){
+   removeObject(e.o);effects.splice(i,1);
+  }
+ }
+}
+
+let warning="";
+function environment(dt){
+ warning="";
+ const star=activeStar;
+ const dir=star.group.position.clone().sub(player.pos);
+ const d=dir.length(),r=star.info.r;
+ const exposure=clamp((r*2.45-d)/(r*1.45),0,1);
+ const resistance=(data.ship===12?.38:1)/(1+data.up[7]*.25);
+ if(exposure>0){
+  warning=t("solarWarning");
+  const intensity=clamp(star.info.temp/5800,.65,2.4);
+  player.vel.addScaledVector(dir.normalize(),
+   dt*exposure*exposure*105);
+  player.heat+=dt*exposure*45*intensity*resistance;
+  damage(exposure*dt*9*resistance);
+ }
+ player.heat=clamp(player.heat-dt*(3.5+data.up[6]*2),0,120);
+ if(player.heat>75){
+  warning=t("tempWarning");
+  damage(dt*(player.heat-70)*.42*resistance);
+ }
+ for(let i=0;i<bodies.length;i++){
+  let b=bodies[i];
+  if(!b.group.visible)continue;
+  let delta=player.pos.clone().sub(b.group.position);
+  let dist=delta.length(),radius=b.info.r+3;
+  if(dist<radius){
+   if(b.info.kind==="star"){
+    damage(1000,true);
+   }else{
+    let n=delta.normalize();
+    player.pos.copy(b.group.position).addScaledVector(n,radius);
+    const impact=player.vel.dot(n);
+    if(impact<0){
+     damage(Math.abs(impact)*.35);
+     player.vel.addScaledVector(n,-impact*1.4);
+    }
+   }
+  }
+ }
+ for(let rock of rocks){
+  rock.o.rotation.y+=dt*.08;
+  const n=player.pos.clone().sub(rock.o.position);
+  if(n.length()<rock.r+2){
+   n.normalize();
+   player.pos.copy(rock.o.position).addScaledVector(n,rock.r+2);
+   const v=player.vel.dot(n);
+   if(v<0){
+    damage(Math.abs(v)*.25);
+    player.vel.addScaledVector(n,-v*1.5);
+   }
+  }
+ }
+ for(let i=items.length-1;i>=0;i--){
+  let item=items[i];
+  item.o.rotation.y+=dt;
+  const d=item.o.position.distanceTo(player.pos);
+  if(d<30)item.o.position.lerp(player.pos,dt*3.4);
+  if(d<5){
+   if(item.rare){
+    data.artifacts++;
+    data.credits+=140;
+    notify(t("artifactFound"));
+   }else{
+    data.ore+=2;data.credits+=35;
+    notify(t("orePickup"),1.5);
+   }
+   sound(450,.18,"sine",.04,950);
+   removeObject(item.o);items.splice(i,1);save();
+  }
+ }
+}
+
+const keys={};
+let stickX=0,stickY=0,lookX=0,lookY=0;
+let mouseDrag=false;
+const down=k=>!!keys[k];
+
+function rotate(axis,angle){
+ player.q.multiply(new THREE.Quaternion()
+  .setFromAxisAngle(axis,angle)).normalize();
+}
+
+function flight(dt){
+ const p=player,s=stats();
+ const F=forward(),R=right(),U=up();
+
+ let yaw=Number(down("ArrowLeft"))-Number(down("ArrowRight"));
+ let pitch=Number(down("ArrowUp"))-Number(down("ArrowDown"));
+ let roll=Number(down("KeyQ"))-Number(down("KeyE"));
+ const sens=data.settings.sensitivity;
+
+ rotate(V(0,1,0),yaw*s.turn*dt-lookX*.003*sens);
+ rotate(V(1,0,0),pitch*s.turn*dt-lookY*.003*sens);
+ rotate(V(0,0,1),roll*dt*s.turn*1.4);
+ lookX=lookY=0;
+
+ let thrust=Number(down("KeyW"))-Number(down("KeyS"))-stickY;
+ let strafe=Number(down("KeyD"))-Number(down("KeyA"))+stickX;
+ let vertical=Number(down("KeyX"))-Number(down("KeyZ"));
+ const boost=(down("ShiftLeft")||down("ShiftRight"))&&p.energy>2;
+
+ if(boost){
+  p.energy=Math.max(0,p.energy-dt*21);
+  if(thrust===0)thrust=1;
+ }
+ const desired=F.multiplyScalar(thrust)
+  .addScaledVector(R,strafe*.76)
+  .addScaledVector(U,vertical*.8);
+ if(desired.length()>1)desired.normalize();
+ desired.multiplyScalar(s.speed*(boost?2.2:1));
+
+ const brake=down("ControlLeft")||down("ControlRight");
+ if(brake)desired.set(0,0,0);
+ const response=brake?6.5:
+  desired.length()>.1?1.65*s.turn:1.1;
+ p.vel.lerp(desired,1-Math.exp(-response*dt));
+ p.pos.addScaledVector(p.vel,dt);
+
+ p.fireCD-=dt;p.rocketCD-=dt;p.skillCD-=dt;
+ p.hurt-=dt;p.invincible-=dt;
+
+ if(!boost)p.energy=Math.min(s.energy,p.energy+dt*(16+data.up[8]*2));
+ if(p.hurt<=0)p.shield=Math.min(s.shield,p.shield+dt*8);
+ if(down("Space")||mouseDown)shoot();
+ if(down("KeyR"))missile();
+
+ model.position.copy(p.pos);
+ model.quaternion.copy(p.q);
+ model.visible=!cockpit;
+}
+
+function updateCamera(dt,instant=false){
+ const f=forward(),u=up();
+ const dist=data.settings.distance;
+ let pos=player.pos.clone();
+
+ if(cockpit){
+  pos.addScaledVector(u,.8).addScaledVector(f,1.05);
+ }else{
+  pos.addScaledVector(f,-dist).addScaledVector(u,dist*.22);
+ }
+ camera.position.lerp(pos,instant||cockpit?1:1-Math.exp(-dt*14));
+ camera.quaternion.slerp(player.q,instant||cockpit?1:1-Math.exp(-dt*18));
+ camera.updateMatrixWorld();
+ sky.position.copy(camera.position);
+ nebula.position.copy(camera.position);
+}
+
+function pointerClear(){
+ Object.keys(keys).forEach(k=>keys[k]=false);
+ stickX=stickY=lookX=lookY=0;
+ mouseDown=mouseDrag=false;
+ $("knob").style.transform="translate(-50%,-50%)";
+}
+
+addEventListener("keydown",e=>{
+ if(e.code==="Escape"){
+  if(state==="playing")show("pause");
+  else if(screen==="pause")resume();
+  return;
+ }
+ if(state!=="playing")return;
+ if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
+  "Tab","ControlLeft"].includes(e.code))e.preventDefault();
+ keys[e.code]=true;
+ if(e.repeat)return;
+ if(e.code==="KeyC")cockpit=!cockpit;
+ if(e.code==="KeyF")special();
+ if(e.code==="Tab"||e.code==="KeyT")cycleTarget();
+ if(e.code==="KeyM")show("map");
+});
+addEventListener("keyup",e=>keys[e.code]=false);
+
+$("world").addEventListener("pointerdown",e=>{
+ if(state!=="playing"||e.pointerType!=="mouse")return;
+ enableAudio();
+ if(e.button===0)mouseDown=true;
+ if(e.button===2)mouseDrag=true;
+ if(document.pointerLockElement!==$("world")){
+  try{
+   const result=$("world").requestPointerLock?.();
+   result?.catch?.(()=>{});
+  }catch(e){}
+ }
+});
+addEventListener("pointerup",e=>{
+ if(e.pointerType==="mouse"){
+  if(e.button===0)mouseDown=false;
+  if(e.button===2)mouseDrag=false;
+ }
+});
+addEventListener("mousemove",e=>{
+ if(state==="playing"&&(document.pointerLockElement=== $("world")||mouseDrag)){
+  lookX+=e.movementX;
+  lookY+=e.movementY;
+ }
+});
+addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("blur",()=>{
+ if(state==="playing")show("pause");
+});
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden&&state==="playing")show("pause");
+});
+
+function hold(id,code){
+ const b=$(id);
+ b.onpointerdown=e=>{
+  e.preventDefault();b.setPointerCapture(e.pointerId);
+  keys[code]=true;
+ };
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>{
+  keys[code]=false;
+ };
+}
+hold("fire","Space");hold("rocket","KeyR");
+hold("boost","ShiftLeft");hold("up","KeyX");
+hold("down","KeyZ");hold("rollL","KeyQ");
+hold("rollR","KeyE");
+
+$("cam").onclick=()=>cockpit=!cockpit;
+$("pause").onclick=()=>show("pause");
+$("skill").onclick=special;
+$("lock").onclick=cycleTarget;
+
+let stickID=null;
+function joystick(e){
+ let r=$("stick").getBoundingClientRect();
+ let x=e.clientX-r.left-r.width/2;
+ let y=e.clientY-r.top-r.height/2;
+ let m=Math.max(1,Math.hypot(x,y)/(r.width*.36));
+ x/=m;y/=m;
+ stickX=x/(r.width*.36);stickY=y/(r.height*.36);
+ $("knob").style.transform=
+  `translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`;
+}
+$("stick").onpointerdown=e=>{
+ stickID=e.pointerId;
+ $("stick").setPointerCapture(e.pointerId);
+ joystick(e);
+};
+$("stick").onpointermove=e=>{
+ if(e.pointerId===stickID)joystick(e);
+};
+$("stick").onpointerup=$("stick").onpointercancel=()=>{
+ stickID=null;stickX=stickY=0;
+ $("knob").style.transform="translate(-50%,-50%)";
+};
+
+let lookID=null,lx=0,ly=0;
+$("look").onpointerdown=e=>{
+ lookID=e.pointerId;lx=e.clientX;ly=e.clientY;
+ $("look").setPointerCapture(lookID);
+};
+$("look").onpointermove=e=>{
+ if(e.pointerId!==lookID)return;
+ lookX+=(e.clientX-lx)*1.7;
+ lookY+=(e.clientY-ly)*1.7;
+ lx=e.clientX;ly=e.clientY;
+};
+$("look").onpointerup=$("look").onpointercancel=()=>{
+ lookID=null;
+};
+
+function drawText(txt,x,y,color="#def5ff",size=13,align="left"){
+ ctx.font=`600 ${size}px Arial`;
+ ctx.textAlign=align;ctx.fillStyle=color;
+ ctx.fillText(txt,x,y);
+}
+function bar(x,y,w,h,value,max,color,label){
+ ctx.fillStyle="#061325df";ctx.fillRect(x,y,w,h);
+ ctx.fillStyle=color;
+ ctx.fillRect(x,y,w*clamp(value/max,0,1),h);
+ ctx.strokeStyle="#91c5e544";ctx.strokeRect(x,y,w,h);
+ drawText(label,x,y-4,"#c4e8fb",10);
+}
+function project(pos){
+ const p=pos.clone().project(camera);
+ return {x:(p.x+1)*W/2,y:(1-p.y)*H/2,z:p.z};
+}
+
+function drawHUD(){
+ ctx.clearRect(0,0,W,H);
+ if(state!=="playing")return;
+ const p=player,s=stats();
+ const compact=W<700;
+ const bw=compact?113:180;
+ const cx=W/2,cy=H/2;
+ const cyan="#72edff";
+
+ if(cockpit){
+  ctx.fillStyle="#06101deb";
+  ctx.beginPath();
+  ctx.moveTo(0,H);ctx.lineTo(0,H*.69);
+  ctx.lineTo(W*.22,H*.85);
+  ctx.lineTo(W*.35,H*.88);
+  ctx.lineTo(W*.65,H*.88);
+  ctx.lineTo(W*.78,H*.85);
+  ctx.lineTo(W,H*.69);ctx.lineTo(W,H);ctx.fill();
+
+  ctx.strokeStyle="#293f53";ctx.lineWidth=13;
+  for(let x of [0,W]){
+   ctx.beginPath();
+   ctx.moveTo(x,H*.83);
+   ctx.lineTo(x===0?W*.11:W*.89,H*.2);
+   ctx.lineTo(x===0?W*.27:W*.73,0);
+   ctx.stroke();
+  }
+  ctx.lineWidth=1;
+  ctx.strokeStyle="#68ceff80";
+  ctx.strokeRect(cx-95,H-65,190,52);
+ }
+
+ bar(16,28,bw,7,p.hp,s.hp,"#58e4a5",t("hull")+" "+Math.ceil(p.hp));
+ bar(16,53,bw,7,p.shield,s.shield,"#45adff",t("shield")+" "+Math.ceil(p.shield));
+ bar(16,78,bw,7,p.energy,s.energy,"#72e9fa",t("energy")+" "+Math.ceil(p.energy));
+ bar(16,103,bw,7,p.heat,100,p.heat>75?"#ff3c56":"#ffb54e",
+  t("temp")+" "+Math.round(p.heat)+"%");
+
+ const rx=mobile?W-77:W-17;
+ drawText("★ "+data.stars,rx,22,"#ffdc78",15,"right");
+ drawText(data.credits+" CR",rx,41,cyan,12,"right");
+ drawText(t("kills")+" "+p.kills,rx,59,"#bdd2e3",11,"right");
+
+ const boss=enemies.find(e=>e.boss);
+ if(boss){
+  const w=Math.min(W*.46,450);
+  bar(cx-w/2,compact?137:42,w,9,boss.hp,boss.max,
+   "#fc426a",t("dreadPhase",{p:boss.phase}));
+ }
+
+ const title=displayName(locations[locationID]).toUpperCase();
+ drawText(title,cx,compact?22:20,cyan,compact?11:14,"center");
+ const objective=mode==="explore"?t("explore"):
+  mode==="survival"?t("waveN",{n:wave}):
+  t("missionN",{n:missionOrder.indexOf(locationID)+1});
+ drawText(objective,cx,compact?40:68,"#daeafa",11,"center");
+
+ ctx.strokeStyle=cyan;
+ ctx.lineWidth=1.3;
+ ctx.beginPath();ctx.arc(cx,cy,13,0,TAU);ctx.stroke();
+ for(let i=0;i<4;i++){
+  let a=i*Math.PI/2;
+  ctx.beginPath();
+  ctx.moveTo(cx+Math.cos(a)*17,cy+Math.sin(a)*17);
+  ctx.lineTo(cx+Math.cos(a)*26,cy+Math.sin(a)*26);
+  ctx.stroke();
+ }
+ ctx.fillStyle=cyan;ctx.fillRect(cx-1,cy-1,2,2);
+
+ let target=selected||bestTarget();
+
+ for(let e of enemies){
+  const screenPos=project(e.o.position);
+  if(screenPos.z>1||screenPos.z< -1||screenPos.x<0||
+   screenPos.x>W||screenPos.y<0||screenPos.y>H)continue;
+  let d=Math.round(e.o.position.distanceTo(p.pos));
+  let r=clamp(530*e.radius/Math.max(d,1),12,65);
+  ctx.strokeStyle=e===target?"#ffca57":"#ff506c";
+  ctx.strokeRect(screenPos.x-r,screenPos.y-r,r*2,r*2);
+  ctx.fillStyle="#471624";
+  ctx.fillRect(screenPos.x-r,screenPos.y-r-7,r*2,3);
+  ctx.fillStyle="#ff4c65";
+  ctx.fillRect(screenPos.x-r,screenPos.y-r-7,r*2*e.hp/e.max,3);
+  drawText(d+" m",screenPos.x,screenPos.y+r+13,"#ffb0b8",10,"center");
+ }
+
+ if(target){
+  let v=target.o.position.clone().sub(p.pos)
+   .applyQuaternion(camera.quaternion.clone().invert());
+  if(v.z>0||Math.abs(v.x)>-v.z*.7||Math.abs(v.y)>-v.z*.5){
+   let a=Math.atan2(-v.y,v.x);
+   let r=Math.min(W,H)*.31;
+   drawText("◆",cx+Math.cos(a)*r,cy+Math.sin(a)*r,
+    "#ffad55",18,"center");
+  }
+ }
+
+ for(let item of items){
+  let tp=project(item.o.position);
+  if(tp.z<1&&tp.z> -1)
+   drawText("◇",tp.x,tp.y,item.rare?"#ffdf6a":"#42ffdc",15,"center");
+ }
+
+ const bottom=H-(mobile?17:28);
+ drawText(Math.round(p.vel.length())+" m/s",cx,bottom-20,cyan,17,"center");
+ drawText(t("msl")+" "+p.missiles+"   ·   "+t("emp")+" "+
+  (p.skillCD>0?Math.ceil(p.skillCD)+"s":t("ready")),
+  cx,bottom,"#aed6ee",11,"center");
+
+ if(comboTime>0&&combo>1)
+  drawText(t("combo")+" ×"+combo,cx,cy+58,"#ffdb70",16,"center");
+
+ if(warning)
+  drawText(warning,cx,H*.27,"#ff5269",compact?15:21,"center");
+
+ if(data.settings.radar){
+  let r=mobile?39:63;
+  let x=mobile?W-53:W-88;
+  let y=mobile?H*.38:H-95;
+  ctx.fillStyle="#07172dad";
+  ctx.strokeStyle="#4eabc780";
+  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.arc(x,y,r*.5,0,TAU);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);
+  ctx.moveTo(x,y-r);ctx.lineTo(x,y+r);ctx.stroke();
+  drawText("▲",x,y+4,cyan,12,"center");
+  for(let e of enemies){
+   let d=e.o.position.clone().sub(p.pos)
+    .applyQuaternion(p.q.clone().invert());
+   let k=r/350;
+   let dx=d.x*k,dy=d.z*k;
+   let scale=Math.max(1,Math.hypot(dx,dy)/(r-4));
+   ctx.fillStyle=e.boss?"#ffce54":"#ff405e";
+   ctx.beginPath();
+   ctx.arc(x+dx/scale,y+dy/scale,e.boss?4:2.5,0,TAU);
+   ctx.fill();
+  }
+ }
+}
+
+function currency(){
+ return `<div class="currency">
+ <span>${data.credits} CR</span>
+ <span class="gold">★ ${data.stars}</span>
+ <span>◇ ${data.ore}</span>
+ <span>◈ ${data.artifacts}</span>
+ </div>`;
+}
+
+const btn=(text,action,cls="")=>
+ `<button class="${cls}" onclick="${action}">${text}</button>`;
+
+function back(){
+ return btn(t("back"),state==="paused"?
+  "show('pause')":"show('home')");
+}
+
+function resume(){
+ state="playing";
+ screen="flight";
+ $("menu").style.display="none";
+ $("touch").style.display=mobile?"block":"none";
+ $("stick").style.width=$("stick").style.height=
+  data.settings.stick+"px";
+ pointerClear();
+ clock.getDelta();
+ enableAudio();
+}
+
+function newGame(){
+ if(data.started&&!confirm(t("newGameConfirm")))return;
+ if(data.started){
+  try{localStorage.setItem(SAVE+"-backup",JSON.stringify(data))}catch(e){}
+ }
+ data=fresh();
+ data.settings.lang=lang;
+ save();
+ enter(2,"campaign");
+}
+
+function campaign(){
+ if(data.chapter>=missionOrder.length){
+  show("campaign");return;
+ }
+ enter(missionOrder[data.chapter],"campaign");
+}
+
+function show(name){
+ if(state==="playing")state="paused";
+ if(name==="home")state="menu";
+ screen=name;
+ pointerClear();
+ if(document.pointerLockElement)document.exitPointerLock();
+
+ $("touch").style.display="none";
+ $("menu").style.display="flex";
+ $("notice").textContent="";
+ ctx.clearRect(0,0,W,H);
+ const panel=$("panel");
+ panel.className=name==="home"?"home":"";
+ let html="";
+ if(preview){
+  disposeTree(preview.model);
+  preview=null;
+ }
+
+ if(name==="home"){
+  setSystem(2);replaceModel();
+  html=`
+   <div class="eyebrow">${t("eyebrow")}</div>
+   <h1>SPACE<br><span>DEFENDERS</span></h1>
+   <p>${t("tagline")}</p>
+   <div class="stack">
+   ${data.started?btn(t("continue"),"campaign()","primary"):""}
+   ${btn(t("newGame"),"newGame()",data.started?"":"primary")}
+   ${btn(t("campaign"),"show('campaign')")}
+   ${btn(t("galaxyMapExplore"),"show('map')")}
+   ${btn(t("hangarUpgrades"),"show('hangar')")}
+   ${btn(t("starExploration"),"show('stars')")}
+   ${btn(t("survival"),"enter(2,'survival')")}
+   ${btn(t("achievements"),"show('codex')")}
+   ${btn(langBtnText(),"toggleLang()")}
+   ${btn(t("settings"),"show('settings')")}
+   </div>
+   ${currency()}
+   <small>${t("edition")}</small>
+   ${!savedOK?'<p class="danger">'+t("saveOff")+"</p>":""}`;
+ }
+
+ if(name==="pause"){
+  html=`<h2>${t("pause")}</h2>${currency()}
+   <p>${displayName(locations[locationID])} · ${shipName(data.ship)}</p>
+   <div class="stack">
+   ${btn(t("resume"),"resume()","primary")}
+   ${btn(t("galaxyMap"),"show('map')")}
+   ${btn(langBtnText(),"toggleLang()")}
+   ${btn(t("settings"),"show('settings')")}
+   ${btn(t("exitMenu"),"show('home')")}
+   </div>`;
+ }
+
+ if(name==="campaign"){
+  html=`<h2>${t("campaignTitle")}</h2>${currency()}
+   <p>${t("operation")}</p>
+   <p>${t("chapters",{a:data.chapter,b:missionOrder.length})}</p>`;
+  if(data.chapter<missionOrder.length){
+   html+=`<div class="card active">
+    <h3>${displayName(locations[missionOrder[data.chapter]])}</h3>
+    <p>${storyText(data.chapter)}</p>
+    <p class="gold">${t("finishMission")}</p>
+    ${btn(t("startMission"),"campaign()","primary")}
+    </div>`;
+  }else html+=`<h3 class="gold">${t("campaignComplete")}</h3>`;
+  html+='<div class="grid">';
+  missionOrder.forEach((id,i)=>{
+   if(i<=data.chapter){
+    html+=`<div class="card">
+     ${i+1}. ${displayName(locations[id])}
+     <div class="gold">${"★".repeat(data.completed[id]||0)}</div>
+     ${btn(t("flight"),`enter(${id},'campaign')`)}</div>`;
+   }
+  });
+  html+="</div>"+back();
+ }
+
+ if(name==="map"||name==="stars"){
+  const stellar=name==="stars";
+  html=`<h2>${stellar?t("starExploration"):t("galaxyMap")}</h2>
+   ${currency()}
+   <p>${stellar?t("mapStarsHint"):t("mapPlanetsHint")}
+   </p>`;
+  if(!stellar){
+   html+=`<canvas id="mapCanvas"></canvas>
+    <div class="row">
+    ${btn("−","zoomMap(.72)")}
+    ${btn("+","zoomMap(1.4)")}
+    ${btn(t("starsBtn"),"show('stars')")}
+    </div>`;
+  }
+  const groups=stellar?["star"]:
+   ["planet","dwarf","candidate","moon","sun"];
+  const names={
+   planet:t("groupPlanet"),dwarf:t("groupDwarf"),
+   candidate:t("groupCandidate"),
+   moon:t("groupMoon"),star:t("groupStar"),sun:t("groupSun")
+  };
+  for(let group of groups){
+   html+=`<h3>${names[group]}</h3><div class="grid">`;
+   locations.forEach((l,i)=>{
+    if(group==="sun"?i!==SUN:
+     group==="star"?i<=SUN:l.kind!==group)return;
+    html+=`<div class="card ${data.visited.includes(i)?"active":""}">
+     <b>${displayName(l)}</b><br>
+     <small>${l.temp?"≈ "+l.temp+" K":
+      data.visited.includes(i)?t("discovered"):t("undiscovered")}</small>
+     ${btn("FTL →",`enter(${i},'explore')`)}
+     </div>`;
+   });
+   html+="</div>";
+  }
+  html+=back();
+ }
+
+ if(name==="hangar"){
+  const s=stats();
+  html=`<h2>${t("hangar")}</h2>${currency()}
+   <h3>${shipName(data.ship)}</h3>
+   <canvas id="preview"></canvas>
+   <small>${t("dragRotate")}</small>
+   <p>${t("statSpeed")} ${Math.round(s.speed)} · ${t("statArmor")} ${Math.round(s.hp)}
+   · ${t("statShield")} ${Math.round(s.shield)} · ${t("statEnergy")} ${Math.round(s.energy)}</p>
+   <div class="row">
+   ${btn(t("upgrades"),"show('upgrades')","primary")}
+   ${btn(t("paint"),"paint()")}
+   ${back()}
+   </div>
+   <div class="grid">`;
+  ships.forEach((ship,i)=>{
+   const owned=data.owned.includes(i);
+   html+=`<div class="card ${data.ship===i?"active":""}">
+    <b>${shipName(i)}</b>
+    <p>SPD ${ship[3]} · ARM ${ship[5]}<br>
+    SHD ${ship[7]} · PWR ${ship[6].toFixed(2)}</p>
+    ${btn(data.ship===i?t("active"):
+     owned?t("select"):ship[2]?"★ "+ship[2]:ship[1]+" CR",
+     `buyShip(${i})`,ship[2]?"gold":"")}
+    </div>`;
+  });
+  html+="</div>"+back();
+ }
+
+ if(name==="upgrades"){
+  html=`<h2>${t("upgrades")}</h2>${currency()}
+   <p>${t("upgradesHint")}</p>
+   <div class="grid">`;
+  upgradeNamesEn.forEach((_,i)=>{
+   let level=data.up[i],price=100*(level+1)**2;
+   html+=`<div class="card">
+    <b>${upgradeName(i)}</b><p>${t("level")} ${level} / 5</p>
+    ${level<5?btn(`${price} CR · ${level} ◇`,
+     `upgrade(${i})`):t("max")}
+    </div>`;
+  });
+  html+="</div>"+btn(t("hangarBack"),"show('hangar')");
+ }
+
+ if(name==="dead"){
+  html=`<h2 class="danger">${t("shipDestroyed")}</h2>
+   <p>${displayName(locations[locationID])}</p>
+   <p>${t("unitsDestroyed",{n:player.kills})}</p>
+   ${currency()}<div class="stack">
+   ${btn(t("retry"),`enter(${locationID},'${mode}')`,"primary")}
+   ${btn(t("hangar"),"show('hangar')")}
+   ${btn(t("menu"),"show('home')")}
+   </div>`;
+  state="menu";
+ }
+
+ if(name==="victory"){
+  html=`<h2>${t("sectorSecure")}</h2>
+   <h1 class="gold" style="font-size:55px">
+   ${"★".repeat(player.usedMissiles===0?2:1)}
+   </h1>
+   <p>${displayName(locations[locationID])} · ${t("missionComplete")}</p>
+   <p>${t("unitsDestroyed",{n:player.kills})}<br>
+   ${t("timeSec",{n:Math.floor(elapsed)})}</p>
+   ${currency()}<div class="stack">
+   ${btn(t("nextMission"),"campaign()","primary")}
+   ${btn(t("exploreSector"),`enter(${locationID},'explore')`)}
+   ${btn(t("hangar"),"show('hangar')")}
+   ${btn(t("menu"),"show('home')")}
+   </div>`;
+  state="menu";
+ }
+
+ if(name==="codex"){
+  let achievements=[
+   [t("ach1"),data.kills>=1],
+   [t("ach2"),!!data.completed[2]],
+   [t("ach3"),data.kills>=100],
+   [t("ach4"),data.visited.length>=10],
+   [t("ach5"),data.owned.length>=5],
+   [t("ach6"),data.artifacts>=3],
+   [t("ach7"),data.bestWave>=5],
+   [t("ach8"),data.chapter>=missionOrder.length]
+  ];
+  html=`<h2>${t("achievementsTitle")}</h2>
+   <div class="grid">${achievements.map(a=>
+    `<div class="card ${a[1]?"active":""}">
+     ${a[1]?"✓":"○"} ${a[0]}</div>`).join("")}</div>
+   <h2>${t("spacepedia")}</h2>
+   <p>${t("visitedLoc",{a:data.visited.length,b:locations.length})}</p>
+   <p>${t("totalKills",{n:data.kills})}</p>
+   <p>${t("survivalRecord",{n:data.bestWave})}</p>
+   <p>${t("spacepediaBody")}</p>
+   <div class="grid">${data.visited.map(i=>{
+    let l=locations[i];
+    return `<div class="card"><b>${displayName(l)}</b><p>${
+     l.temp?t("tempAbout",{n:l.temp}):
+     t("kind_"+l.kind)}</p></div>`;
+   }).join("")}</div>${back()}`;
+ }
+
+ if(name==="settings"){
+  const s=data.settings;
+  const slider=(label,k,min,max,step)=>`
+   <p>${label}: <span id="v${k}">${s[k]}</span></p>
+   <input type="range" min="${min}" max="${max}" step="${step}"
+    value="${s[k]}" oninput="setting('${k}',this.value)">`;
+  html=`<h2>${t("settings")}</h2>
+   ${btn(langBtnText(),"toggleLang()")}
+   ${slider(t("sens"),"sensitivity",.2,3,.1)}
+   ${slider(t("assist"),"assist",0,.4,.01)}
+   ${slider(t("camDist"),"distance",10,30,1)}
+   ${slider(t("stickSize"),"stick",90,180,5)}
+   <div class="row">
+   ${btn(t("sound")+": "+(s.sound?t("on"):t("off")),"toggle('sound')")}
+   ${btn(t("radar")+": "+(s.radar?t("on"):t("off")),"toggle('radar')")}
+   </div>
+   <hr>
+   <h3>${t("controls")}</h3>
+   <p>${t("controlsBody")}</p>
+   <p>${t("controlsHint")}</p>
+   ${btn(t("restoreBackup"),"restoreBackup()")}
+   <hr>${back()}`;
+ }
+
+ panel.innerHTML=html;
+ panel.scrollTop=0;
+
+ if(name==="map")drawMap();
+ if(name==="hangar")createPreview();
+}
+
+function setting(k,v){
+ data.settings[k]=Number(v);
+ $("v"+k).textContent=v;
+ save();
+}
+function toggle(k){
+ data.settings[k]=!data.settings[k];save();show("settings");
+}
+
+function restoreBackup(){
+ try{
+  let b=localStorage.getItem(SAVE+"-backup");
+  if(!b){alert(t("noBackup"));return}
+  if(confirm(t("restoreConfirm"))){
+   const keep=lang;
+   data=JSON.parse(b);
+   data.settings={...fresh().settings,...data.settings};
+   if(data.settings.lang!=="pl"&&data.settings.lang!=="en")
+    data.settings.lang=keep;
+   lang=data.settings.lang==="pl"?"pl":"en";
+   save();
+   refreshNameLabels();
+   applyLangChrome();
+   show("home");
+  }
+ }catch(e){alert(t("restoreFail"))}
+}
+
+function buyShip(i){
+ let s=ships[i];
+ if(!data.owned.includes(i)){
+  if(data.credits<s[1]||data.stars<s[2]){
+   alert(t("notEnoughCurrency"));return;
+  }
+  data.credits-=s[1];data.stars-=s[2];
+  data.owned.push(i);
+ }
+ data.ship=i;save();replaceModel();show("hangar");
+}
+
+function paint(){
+ data.paint=(data.paint+1)%3;
+ save();replaceModel();show("hangar");
+}
+
+function upgrade(i){
+ let level=data.up[i],price=100*(level+1)**2;
+ if(level>=5)return;
+ if(data.credits<price||data.ore<level){
+  alert(t("notEnoughUpgrade"));return;
+ }
+ data.credits-=price;data.ore-=level;
+ data.up[i]++;save();show("upgrades");
+}
+
+function createPreview(){
+ let c=$("preview");
+ const sc=new THREE.Scene();
+ const ca=new THREE.PerspectiveCamera(34,1,.1,100);
+ const m=shipModel(data.ship);
+ sc.add(m);
+ sc.add(new THREE.HemisphereLight(0xffffff,0x5566aa,2));
+ const dl=new THREE.DirectionalLight(0xffffff,3);
+ dl.position.set(5,7,4);sc.add(dl);
+ ca.position.set(0,5,13);ca.lookAt(0,0,0);
+ preview={canvas:c,scene:sc,camera:ca,model:m};
+ let dragging=false,previous=0;
+ c.onpointerdown=e=>{
+  dragging=true;previous=e.clientX;c.setPointerCapture(e.pointerId);
+ };
+ c.onpointermove=e=>{
+  if(dragging){
+   previewAngle+=(e.clientX-previous)*.02;
+   previous=e.clientX;
+  }
+ };
+ c.onpointerup=c.onpointercancel=()=>dragging=false;
+}
+
+function renderPreview(dt){
+ if(!preview||!$("preview"))return;
+ const c=preview.canvas;
+ const w=Math.max(1,c.clientWidth),h=Math.max(1,c.clientHeight);
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ preview.camera.aspect=w/h;
+ preview.camera.updateProjectionMatrix();
+ previewAngle+=dt*.32;
+ preview.model.rotation.y=previewAngle;
+
+ const old=renderer.getRenderTarget();
+ if(!renderPreview.target||
+  renderPreview.target.width!==w||renderPreview.target.height!==h){
+  renderPreview.target?.dispose();
+  renderPreview.target=new THREE.WebGLRenderTarget(w,h);
+  renderPreview.pixels=new Uint8Array(w*h*4);
+ }
+ const rt=renderPreview.target;
+ renderer.setRenderTarget(rt);
+ renderer.setClearColor(0x071529,1);
+ renderer.clear();
+ renderer.render(preview.scene,preview.camera);
+ renderer.readRenderTargetPixels(rt,0,0,w,h,renderPreview.pixels);
+ renderer.setRenderTarget(old);
+
+ const g=c.getContext("2d");
+ const img=g.createImageData(w,h),p=renderPreview.pixels;
+ for(let row=0;row<h;row++){
+  const start=(h-row-1)*w*4;
+  img.data.set(p.subarray(start,start+w*4),row*w*4);
+ }
+ g.putImageData(img,0,0);
+}
+
+function zoomMap(f){
+ mapZoom=clamp(mapZoom*f,.4,8);drawMap();
+}
+
+function drawMap(){
+ const c=$("mapCanvas");if(!c)return;
+ let g=c.getContext("2d");
+ c.width=c.clientWidth;c.height=280;
+ const w=c.width,h=c.height;
+ let points=[];
+ g.fillStyle="#030b17";g.fillRect(0,0,w,h);
+ let scale=Math.min(w,h)*.46/23000*mapZoom;
+ for(let i=0;i<=SUN;i++){
+  let b=bodies[i],l=locations[i];
+  if(l.kind==="moon")continue;
+  let p=b.group.position;
+  let x=w/2+p.x*scale,y=h/2+p.z*scale;
+  if(i!==SUN){
+   g.strokeStyle="#244362";
+   g.beginPath();g.arc(w/2,h/2,Math.hypot(p.x,p.z)*scale,0,TAU);
+   g.stroke();
+  }
+  g.fillStyle=data.visited.includes(i)?"#6affc5":
+   "#"+new THREE.Color(l.color).getHexString();
+  g.beginPath();g.arc(x,y,i===SUN?7:4,0,TAU);g.fill();
+  g.fillStyle="#d1eafa";g.font="10px Arial";
+  if(i<8||i===SUN||mapZoom>1.5)
+   g.fillText(displayName(l),x+6,y-4);
+  points.push({x,y,i});
+ }
+ c.onclick=e=>{
+  let r=c.getBoundingClientRect();
+  let x=e.clientX-r.left,y=e.clientY-r.top;
+  let p=points.find(p=>Math.hypot(p.x-x,p.y-y)<9);
+  if(p)enter(p.i,"explore");
+ };
+ c.onwheel=e=>{
+  e.preventDefault();zoomMap(e.deltaY>0?.85:1.17);
+ };
+}
+
+function menuScene(dt){
+ sceneTime+=dt;
+ const earth=bodies[2].group.position;
+ camera.position.copy(earth).add(V(0,45,510));
+ camera.lookAt(earth.clone().add(V(-145,25,0)));
+ camera.updateMatrixWorld();
+ sky.position.copy(camera.position);
+ nebula.position.copy(camera.position);
+ model.visible=true;
+ model.position.copy(earth).add(V(
+  3+Math.cos(sceneTime*.32)*2,
+  42+Math.sin(sceneTime*.7)*.7,494));
+ model.rotation.set(.15,sceneTime*.23+.4,-.26);
+ dynamic.visible=false;
+}
+
+function tick(){
+ requestAnimationFrame(tick);
+ const dt=Math.min(clock.getDelta(),.05);
+ time+=dt;
+
+ if(noticeTime>0){
+  noticeTime-=dt;
+  if(noticeTime<=0)$("notice").textContent="";
+ }
+
+ if(state==="playing"){
+  dynamic.visible=true;
+  elapsed+=dt;comboTime-=dt;
+  flight(dt);
+  environment(dt);
+  if(state==="playing")updateEnemies(dt);
+  if(state==="playing")updateShots(dt);
+  updateEffects(dt);
+  if(state==="playing")combatProgress();
+  updateCamera(dt);
+ }else if(state==="menu"){
+  menuScene(dt);
+ }
+
+ if(state==="playing"||state==="menu"){
+  for(let b of bodies){
+   if(!b.group.visible)continue;
+   b.mesh.rotation.y+=dt*.023;
+   if(b.group.userData.halo){
+    b.group.userData.halo.material.opacity=
+     .82+.1*Math.sin(time*2.7);
+   }
+  }
+ }
+
+ renderer.setRenderTarget(null);
+ renderer.render(scene,camera);
+ if(screen==="hangar"&&preview)renderPreview(dt);
+ drawHUD();
+}
+
+applyLangChrome();
+setSystem(2);
+show("home");
+$("loading").style.display="none";
+tick();
+
+</script>
+</body>
+</html>
