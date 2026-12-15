@@ -7,7 +7,19 @@
 <title>SPACE DEFENDERS — Ultimate Edition</title>
 
 <style>
-*{box-sizing:border-box}
+*{
+ box-sizing:border-box;
+ -webkit-user-select:none;
+ -moz-user-select:none;
+ -ms-user-select:none;
+ user-select:none;
+ -webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;
+ -webkit-user-drag:none;
+ user-drag:none;
+}
+*::selection{background:transparent;color:inherit}
+*:focus{outline:none}
 :root{
  --cyan:#75eaff;
  --blue:#258cff;
@@ -22,6 +34,9 @@ body{
  color:#e7f5ff;
  font-family:Arial,Helvetica,sans-serif;
  touch-action:none;
+ -webkit-user-select:none;
+ -webkit-touch-callout:none;
+ -webkit-tap-highlight-color:transparent;
  user-select:none;
 }
 canvas{display:block}
@@ -281,6 +296,9 @@ input[type=range]{accent-color:#56e5ff;width:100%}
 
 <script>
 "use strict";
+
+addEventListener("selectstart",e=>e.preventDefault());
+addEventListener("dragstart",e=>e.preventDefault());
 
 if(!window.THREE){
  let pl=false;
